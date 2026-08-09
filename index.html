@@ -223,7 +223,7 @@ input{color:var(--ink)}
 .balance-amount.settled{color:var(--ink-faint)}
 
 .settle-row{
-  display:flex;align-items:center;gap:8px;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
   padding:9px 0;border-bottom:1px dashed var(--line);
   font-size:0.82rem;
 }
@@ -231,7 +231,23 @@ input{color:var(--ink)}
 .settle-name{font-weight:600;color:var(--ink)}
 .settle-arrow{color:var(--ink-faint)}
 .settle-amount{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--gold)}
+.settle-row.paid .settle-amount{color:var(--ink-faint);text-decoration:line-through}
 .settle-empty{font-size:0.8rem;color:var(--ink-soft)}
+
+.settle-pay-btn{
+  flex:0 0 auto;border:0;border-radius:9px;background:var(--ocean);color:#fff;
+  font-size:0.7rem;font-weight:700;padding:6px 10px;
+}
+.settle-pay-btn:hover{background:var(--ocean-dark)}
+.settle-paid-badge{
+  flex:0 0 auto;font-size:0.72rem;font-weight:700;color:var(--ocean-dark);
+  background:var(--ocean-light);border-radius:9999px;padding:4px 10px;
+}
+.settle-undo-btn{
+  flex:0 0 auto;width:24px;height:24px;border:1px solid var(--line);border-radius:8px;
+  background:#fff;color:var(--ink-soft);font-size:0.8rem;
+}
+.settle-undo-btn:hover{border-color:var(--coral);color:var(--coral)}
 
 /* ── TO DO ── */
 .todo-card{background:var(--paper);border-radius:18px;box-shadow:var(--shadow);padding:18px}
@@ -993,6 +1009,7 @@ let state = {
   transport: [],    // [ {id,type,route,date,price,notes} ]
   todos: [],        // [ {id,text,assignee,dueDate,done} ]
   bills: [],        // [ {id,description,amount,paidBy,splitMode,customSplits} ]
+  settledPairs: {},  // { "From|To": true } – which settlements are marked paid
 };
 
 function loadState() {
@@ -1032,6 +1049,15 @@ function liveFormatDigits(input) {
 
 // ── DATE HELPERS ──
 function toDate(str) { return str ? new Date(str + 'T00:00:00') : null; }
+function dateKey(d) {
+  // Build the YYYY-MM-DD key from LOCAL date parts. toISOString() converts
+  // to UTC first, which silently shifts the date back a day for any
+  // timezone ahead of UTC (like WIB, UTC+7) — that was the Hari 1 bug.
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 function diffDays(a, b) {
   if (!a || !b) return 0;
   const d = Math.round((toDate(b) - toDate(a)) / 86400000);
@@ -1044,7 +1070,7 @@ function dateRange(start, end) {
   const last = toDate(end);
   if (!d || !last || d > last) return out;
   while (d <= last) {
-    out.push(d.toISOString().slice(0, 10));
+    out.push(dateKey(d));
     d = new Date(d.getTime() + 86400000);
   }
   return out;
@@ -1255,6 +1281,7 @@ function archiveCurrentTrip() {
   state.transport = [];
   state.todos = [];
   state.bills = [];
+  state.settledPairs = {};
 }
 
 function lockTrip() {
@@ -1581,13 +1608,20 @@ function renderBalanceSummary() {
 
   const settlements = computeSettlements();
   const settleHtml = settlements.length
-    ? settlements.map(t => `
-      <div class="settle-row">
+    ? settlements.map(t => {
+        const key = `${t.from}|${t.to}`;
+        const paid = !!state.settledPairs[key];
+        return `
+      <div class="settle-row ${paid ? 'paid' : ''}">
         <span class="settle-name">${escHtml(t.from)}</span>
         <span class="settle-arrow">→</span>
         <span class="settle-name">${escHtml(t.to)}</span>
         <span class="settle-amount">${formatRp(t.amount)}</span>
-      </div>`).join('')
+        ${paid
+          ? `<span class="settle-paid-badge">✅ Lunas</span><button type="button" class="settle-undo-btn" data-action="unsettle" data-key="${key}" title="Batal tandai lunas">↺</button>`
+          : `<button type="button" class="settle-pay-btn" data-action="settle" data-key="${key}">✓ Sudah Bayar</button>`}
+      </div>`;
+      }).join('')
     : `<span class="settle-empty">Semua udah lunas, nggak ada yang perlu transfer 🎉</span>`;
 
   el.innerHTML = `
@@ -1969,6 +2003,20 @@ billsContainer.addEventListener('click', e => {
     bill.splitMode = splitBtn.dataset.mode;
     saveState();
     renderBills();
+  }
+});
+
+document.getElementById('balanceSummary').addEventListener('click', e => {
+  const settleBtn = e.target.closest('[data-action="settle"]');
+  const unsettleBtn = e.target.closest('[data-action="unsettle"]');
+  if (settleBtn) {
+    state.settledPairs[settleBtn.dataset.key] = true;
+    saveState();
+    renderBalanceSummary();
+  } else if (unsettleBtn) {
+    delete state.settledPairs[unsettleBtn.dataset.key];
+    saveState();
+    renderBalanceSummary();
   }
 });
 
