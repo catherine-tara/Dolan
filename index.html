@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dolan – Plan. Go. Dolan.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --cream:#FBF3E7;
+  --paper:#FFFDF9;
+  --ink:#20303D;
+  --ink-soft:#5B6B74;
+  --ink-faint:#9AA7AD;
+  --ocean:#146C6C;
+  --ocean-dark:#0D4F4F;
+  --ocean-light:#DCEEEA;
+  --gold:#E3A93A;
+  --gold-light:#FBEBC9;
+  --coral:#D64550;
+  --coral-light:#FBE2E0;
+  --line:#E4D9C4;
+  --shadow:0 10px 30px rgba(32,48,61,0.08);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%}
+body{
+  background:
+    radial-gradient(circle at 8% 0%, rgba(20,108,108,0.06), transparent 30%),
+    radial-gradient(circle at 100% 20%, rgba(227,169,58,0.10), transparent 35%),
+    var(--cream);
+  color:var(--ink);
+  font-family:'Inter',ui-sans-serif,system-ui;
+  min-height:100vh;
+}
+button,input,textarea{font-family:inherit}
+button{cursor:pointer}
+input{color:var(--ink)}
+
+/* ══════════════════════════════════════════
+   APP SHELL – sidebar + main content
+══════════════════════════════════════════ */
+.app-shell{display:flex;height:100vh;overflow:hidden}
+
+.sidebar{
+  width:222px;flex-shrink:0;
+  background:var(--paper);
+  border-right:1.5px solid var(--line);
+  display:flex;flex-direction:column;
+  padding:20px 0 18px;
+  height:100vh;overflow-y:auto;
+}
+.sidebar-top{display:none}
+.sidebar-close{
+  display:none;width:30px;height:30px;
+  border:1px solid var(--line);border-radius:8px;
+  background:#fff;color:var(--ink);font-size:1.1rem;line-height:1;cursor:pointer;
+}
+
+.sidebar-brand{display:flex;align-items:center;gap:12px;padding:0 20px 18px;border-bottom:1px solid var(--line);margin-bottom:12px}
+
+.sidebar-nav{display:flex;flex-direction:column;gap:3px;padding:0 12px}
+.sidebar-link{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:12px;
+  font-size:0.85rem;font-weight:600;color:var(--ink-soft);
+  text-decoration:none;transition:background .13s,color .13s;
+}
+.sidebar-link:hover{background:var(--ocean-light);color:var(--ink)}
+.sidebar-link.active{background:var(--ocean);color:#fff}
+.nav-icon{width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;font-size:0.95rem}
+
+.sidebar-footer-area{
+  padding:14px 20px 0;border-top:1px solid var(--line);margin-top:auto;
+  display:flex;flex-direction:column;gap:8px;
+}
+.sidebar-copyright{font-size:0.68rem;color:var(--ink-faint)}
+
+/* ── VIEW SWITCHING (sidebar nav shows one page at a time, no scrolling) ── */
+.view-panel{display:none;flex-direction:column;gap:1.4rem}
+.view-panel.is-active{display:flex}
+
+/* ── DASHBOARD 2-COLUMN LAYOUT (Peserta beside Nginap+Transport) ── */
+.dashboard-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start;
+}
+.dash-col{display:flex;flex-direction:column;min-width:0}
+
+/* ── TRIP HISTORY PAGE (full page, not sidebar) ── */
+.history-empty-page{
+  background:var(--paper);border:1.5px dashed var(--line);border-radius:18px;
+  padding:26px;text-align:center;color:var(--ink-soft);font-size:0.85rem;
+}
+.trip-card{
+  background:var(--paper);border-radius:18px;box-shadow:var(--shadow);
+  padding:18px 20px;margin-bottom:14px;
+}
+.trip-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.trip-card-dest{font-family:'Fraunces',serif;font-weight:700;font-style:italic;font-size:1.15rem;color:var(--ink)}
+.trip-card-dates{font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--ink-soft);margin-top:3px}
+.trip-card-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.trip-stat{
+  background:var(--cream);border-radius:10px;padding:7px 12px;
+  font-size:0.72rem;color:var(--ink-soft);
+}
+.trip-stat strong{display:block;font-family:'IBM Plex Mono',monospace;font-size:0.85rem;color:var(--ink);margin-top:2px}
+.trip-stat.over strong{color:var(--coral)}
+.trip-card-people{margin-top:10px;font-size:0.76rem;color:var(--ink-soft)}
+
+/* ── TRANSPORT CARD (mirrors stay-card, lives in the Nginap+Transport column) ── */
+.transport-card{
+  background:var(--paper);border-radius:18px;box-shadow:var(--shadow);
+  padding:16px 18px;margin-bottom:12px;
+}
+.transport-row-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.transport-type,
+.bill-paidby,
+.todo-add-meta select{
+  appearance:none;-webkit-appearance:none;-moz-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B74' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 10px center;
+  background-size:13px;
+  padding-right:30px;
+  cursor:pointer;
+}
+.transport-type{
+  flex:0 0 auto;border:1.5px solid var(--line);border-radius:9px;
+  background-color:var(--cream);color:var(--ink);font-size:0.78rem;padding:6px 30px 6px 8px;outline:0;
+}
+.transport-route{
+  flex:1;min-width:0;border:0;border-bottom:1.5px solid var(--line);background:transparent;
+  outline:0;font-size:0.85rem;color:var(--ink);padding-bottom:5px;
+}
+.transport-route::placeholder{color:var(--ink-faint)}
+.transport-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}
+.transport-field label{
+  display:block;font-family:'IBM Plex Mono',monospace;font-size:0.6rem;
+  font-weight:600;letter-spacing:0.08em;color:var(--ink-soft);margin-bottom:4px;
+}
+.transport-field input{
+  width:100%;border:0;border-bottom:1.5px solid var(--line);background:transparent;
+  outline:0;font-size:0.8rem;color:var(--ink);padding:2px 0 5px;
+  font-family:'IBM Plex Mono',monospace;
+}
+.transport-notes{
+  width:100%;border:0;border-bottom:1.5px solid var(--line);background:transparent;
+  outline:0;font-size:0.78rem;color:var(--ink-soft);padding:6px 0;
+}
+.transport-notes::placeholder{color:var(--ink-faint)}
+
+/* ── TAGIHAN (bill splitting) ── */
+.bills-empty{
+  background:var(--paper);border:1.5px dashed var(--line);border-radius:18px;
+  padding:26px;text-align:center;color:var(--ink-soft);font-size:0.85rem;
+}
+.bill-card{
+  background:var(--paper);border-radius:18px;box-shadow:var(--shadow);
+  padding:18px 20px;margin-bottom:14px;
+}
+.bill-row-top{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.bill-desc{
+  flex:1;min-width:0;border:0;border-bottom:1.5px solid var(--line);background:transparent;
+  outline:0;font-family:'Fraunces',serif;font-weight:600;font-size:1.05rem;color:var(--ink);
+  padding-bottom:5px;
+}
+.bill-desc::placeholder{color:var(--ink-faint);font-weight:500}
+.bill-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+.bill-field label{
+  display:block;font-family:'IBM Plex Mono',monospace;font-size:0.6rem;
+  font-weight:600;letter-spacing:0.08em;color:var(--ink-soft);margin-bottom:4px;
+}
+.bill-amount-row{display:flex;align-items:baseline;gap:3px;border-bottom:1.5px solid var(--line);padding-bottom:5px}
+.bill-amount-row span{font-family:'IBM Plex Mono',monospace;font-size:0.78rem;color:var(--ink-soft)}
+.bill-amount{
+  flex:1;min-width:0;border:0;background:transparent;outline:0;
+  font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:0.9rem;color:var(--ink);
+}
+.bill-paidby{
+  width:100%;border:0;border-bottom:1.5px solid var(--line);background:transparent;
+  outline:0;font-size:0.85rem;color:var(--ink);padding-bottom:6px;
+}
+.bill-split-toggle{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}
+.split-btn{
+  flex:1;padding:7px;border:0;background:var(--cream);color:var(--ink-soft);
+  font-size:0.74rem;font-weight:600;
+}
+.split-btn.active{background:var(--ocean);color:#fff}
+.bill-shares{display:flex;flex-direction:column;gap:5px}
+.share-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 10px;background:var(--cream);border-radius:9px;
+}
+.share-row span{font-size:0.78rem;color:var(--ink)}
+.share-amount-ro{font-family:'IBM Plex Mono',monospace;font-size:0.78rem;color:var(--ink-soft)}
+.share-amount-input{
+  width:90px;border:1.5px solid var(--line);border-radius:8px;background:#fff;
+  outline:0;font-family:'IBM Plex Mono',monospace;font-size:0.76rem;color:var(--ink);
+  text-align:right;padding:4px 8px;
+}
+.share-amount-input:focus{border-color:var(--ocean)}
+
+.balance-summary-card{
+  background:var(--paper);border-radius:18px;box-shadow:var(--shadow);
+  padding:18px 20px;margin-top:16px;
+}
+.balance-summary-title{
+  font-family:'IBM Plex Mono',monospace;font-size:0.68rem;font-weight:700;
+  letter-spacing:0.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:12px;
+}
+.balance-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 0;border-bottom:1px dashed var(--line);
+}
+.balance-row:last-child{border-bottom:0}
+.balance-name{font-size:0.85rem;font-weight:600;color:var(--ink)}
+.balance-amount{font-family:'IBM Plex Mono',monospace;font-size:0.82rem;font-weight:700}
+.balance-amount.owed{color:var(--ocean-dark)}
+.balance-amount.owes{color:var(--coral)}
+.balance-amount.settled{color:var(--ink-faint)}
+
+.settle-row{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 0;border-bottom:1px dashed var(--line);
+  font-size:0.82rem;
+}
+.settle-row:last-child{border-bottom:0}
+.settle-name{font-weight:600;color:var(--ink)}
+.settle-arrow{color:var(--ink-faint)}
+.settle-amount{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--gold)}
+.settle-empty{font-size:0.8rem;color:var(--ink-soft)}
+
+/* ── TO DO ── */
+.todo-card{background:var(--paper);border-radius:18px;box-shadow:var(--shadow);padding:18px}
+.todo-add-row{display:flex;gap:8px;margin-bottom:10px}
+.todo-add-row input{
+  flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;
+  padding:10px 14px;outline:0;font-size:0.85rem;background:var(--cream);color:var(--ink);
+}
+.todo-add-row input::placeholder{color:var(--ink-faint)}
+.todo-add-row input:focus{border-color:var(--ocean)}
+.todo-add-meta{display:flex;gap:8px;margin-bottom:14px}
+.todo-add-meta select,
+.todo-add-meta input[type="date"]{
+  flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;
+  padding:9px 10px;outline:0;font-size:0.78rem;background:var(--cream);color:var(--ink);
+  font-family:'IBM Plex Mono',monospace;
+}
+.todo-add-meta select{padding-right:30px}
+.todo-add-meta select:focus,
+.todo-add-meta input:focus{border-color:var(--ocean)}
+.todo-add-meta button{
+  flex:0 0 auto;border:0;background:var(--ocean);color:#fff;border-radius:12px;
+  padding:0 18px;font-weight:600;font-size:0.82rem;
+}
+.todo-add-meta button:hover{background:var(--ocean-dark)}
+.todo-list{display:flex;flex-direction:column;gap:6px}
+.todo-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;background:var(--cream);border-radius:12px;
+}
+.todo-item input[type="checkbox"]{width:18px;height:18px;flex:0 0 18px;accent-color:var(--ocean)}
+.todo-item-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.todo-item-body span.todo-text{font-size:0.85rem;color:var(--ink)}
+.todo-item-meta{
+  font-family:'IBM Plex Mono',monospace;font-size:0.66rem;color:var(--ink-soft);
+}
+.todo-item.done .todo-text{color:var(--ink-faint);text-decoration:line-through}
+.todo-empty{color:var(--ink-soft);font-size:0.82rem}
+
+@media(max-width:760px){
+  .dashboard-grid{grid-template-columns:1fr}
+  .transport-grid{grid-template-columns:1fr 1fr}
+}
+
+.sidebar-overlay{display:none}
+
+.main-content{flex:1;min-width:0;display:flex;flex-direction:column;height:100vh;overflow-y:auto}
+
+.topbar{
+  display:none;align-items:center;justify-content:space-between;
+  padding:12px 16px;background:var(--paper);
+  border-bottom:1.5px solid var(--line);
+  position:sticky;top:0;z-index:40;
+}
+.hamburger{
+  width:38px;height:38px;flex:0 0 38px;
+  display:grid;place-items:center;
+  border:1.5px solid var(--line);border-radius:10px;
+  background:#fff;color:var(--ink);font-size:1.05rem;
+}
+.topbar-brand{display:flex;align-items:center;gap:8px}
+.topbar-title{font-family:'Fraunces',serif;font-weight:700;font-size:1.05rem}
+.app-logo-sm{width:34px;height:34px;flex:0 0 34px}
+.app-logo-sm svg{width:16px;height:16px}
+
+.content-inner{flex:1;max-width:920px;width:100%;margin:0 auto;padding:28px 20px 60px}
+
+@media(max-width:860px){
+  .sidebar{
+    position:fixed;top:0;left:0;bottom:0;z-index:70;
+    width:min(260px,82vw);height:100dvh;
+    transform:translateX(-105%);transition:transform .25s ease;
+    box-shadow:none;
+  }
+  .sidebar.open{transform:translateX(0);box-shadow:0 12px 36px rgba(32,48,61,0.22)}
+  .sidebar-top{display:flex;justify-content:flex-end;padding:0 14px 6px}
+  .sidebar-close{display:grid;place-items:center}
+
+  .sidebar-overlay{
+    display:none;position:fixed;inset:0;z-index:65;
+    background:rgba(32,48,61,0.35);
+  }
+  .sidebar-overlay.open{display:block}
+
+  .topbar{display:flex}
+}
+
+/* ── HEADER (legacy, kept for reference) ── */
+.app-header{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+.app-logo{
+  width:46px;height:46px;flex:0 0 46px;
+  display:grid;place-items:center;
+  border-radius:50%;
+  background:var(--ocean);
+  box-shadow:0 6px 16px rgba(20,108,108,0.35);
+  position:relative;
+}
+.app-logo::after{
+  content:"";
+  position:absolute;inset:-4px;
+  border-radius:50%;
+  border:1.5px dashed var(--gold);
+}
+.app-logo svg{width:22px;height:22px}
+.app-title{font-family:'Fraunces',serif;font-weight:700;font-size:1.55rem;letter-spacing:-0.01em;line-height:1}
+.app-tagline{margin-top:3px;font-size:0.78rem;color:var(--ink-soft)}
+
+/* ── SECTION HEAD ── */
+.section-head{margin:36px 0 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.section-head h2{
+  margin:0;font-family:'Fraunces',serif;font-weight:600;font-size:1.25rem;
+  display:flex;align-items:center;gap:8px;
+}
+.section-stamp{
+  display:inline-grid;place-items:center;
+  width:28px;height:28px;border-radius:50%;
+  background:var(--gold-light);font-size:0.95rem;
+}
+.section-sub{font-size:0.78rem;color:var(--ink-soft)}
+
+/* ══════════════════════════════════════════
+   TICKET / BOARDING PASS HERO
+══════════════════════════════════════════ */
+.ticket{
+  background:var(--paper);
+  border-radius:22px;
+  box-shadow:var(--shadow);
+  display:flex;
+  overflow:visible;
+  position:relative;
+}
+.ticket-main{
+  flex:1 1 62%;
+  min-width:0;
+  padding:26px 26px 22px;
+}
+.ticket-eyebrow{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:0.65rem;font-weight:600;letter-spacing:0.14em;
+  color:var(--ocean);
+  margin-bottom:8px;
+}
+.destination-input{
+  width:100%;border:0;outline:0;background:transparent;
+  font-family:'Fraunces',serif;font-weight:700;font-style:italic;
+  font-size:1.9rem;color:var(--ink);
+  padding:0 0 10px;
+  border-bottom:1.5px solid var(--line);
+}
+.destination-input::placeholder{color:var(--ink-faint);font-style:italic}
+
+.route{
+  display:flex;align-items:center;gap:8px;
+  margin:18px 0 20px;
+}
+.route-dot{width:8px;height:8px;border-radius:50%;background:var(--ocean);flex:0 0 auto}
+.route-dot.end{background:var(--gold)}
+.route-line{
+  flex:1;height:0;border-top:1.5px dashed var(--line);
+  position:relative;
+}
+.route-plane{font-size:1rem;flex:0 0 auto;transform:rotate(0deg)}
+
+.ticket-grid{
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;
+}
+.ticket-field label{
+  display:block;font-family:'IBM Plex Mono',monospace;
+  font-size:0.62rem;font-weight:600;letter-spacing:0.1em;
+  color:var(--ink-soft);margin-bottom:5px;
+}
+.ticket-field input[type="date"]{
+  width:100%;border:0;border-bottom:1.5px solid var(--line);
+  background:transparent;outline:0;
+  font-size:0.85rem;color:var(--ink);padding:2px 0 6px;
+  font-family:'IBM Plex Mono',monospace;
+}
+.duration-value{
+  font-family:'IBM Plex Mono',monospace;font-weight:600;
+  font-size:0.9rem;color:var(--ocean-dark);
+  padding:2px 0 6px;display:block;
+  border-bottom:1.5px solid transparent;
+}
+
+.hidden{display:none !important}
+
+.traveler-name-field{margin-top:16px}
+.traveler-name-field label{
+  display:block;font-family:'IBM Plex Mono',monospace;
+  font-size:0.62rem;font-weight:600;letter-spacing:0.1em;
+  color:var(--ink-soft);margin-bottom:5px;
+}
+.traveler-name-field input{
+  width:100%;border:0;border-bottom:1.5px solid var(--line);
+  background:transparent;outline:0;
+  font-size:0.9rem;color:var(--ink);padding:2px 0 6px;
+  font-family:'Fraunces',serif;font-weight:600;
+}
+.traveler-name-field input::placeholder{color:var(--ink-faint);font-weight:400}
+
+/* (ticket-done-btn removed — locking now happens via the bottom Simpan button) */
+
+.ticket-summary{
+  flex:1 1 62%;min-width:0;padding:26px 26px 22px;
+  position:relative;display:flex;flex-direction:column;justify-content:center;
+}
+.ticket-edit-btn{
+  position:absolute;top:20px;right:22px;
+  border:1.5px solid var(--line);border-radius:9px;
+  background:#fff;color:var(--ink-soft);font-size:0.7rem;font-weight:600;
+  padding:5px 10px;
+}
+.ticket-edit-btn:hover{border-color:var(--ocean);color:var(--ocean)}
+.ticket-summary-greeting{
+  font-family:'Fraunces',serif;font-weight:700;font-style:italic;
+  font-size:1.7rem;color:var(--ink);line-height:1.2;
+}
+.ticket-summary-dest{font-size:0.95rem;color:var(--ink-soft);margin-top:6px}
+.ticket-summary-dest strong{color:var(--ocean-dark);font-weight:700}
+.ticket-summary-duration{
+  font-family:'IBM Plex Mono',monospace;font-size:0.78rem;
+  color:var(--gold);font-weight:600;margin-top:8px;
+}
+
+.detail-trip-label{
+  font-family:'IBM Plex Mono',monospace;font-size:0.68rem;font-weight:700;
+  letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-faint);
+  margin:-4px 2px 0;
+}
+
+.ticket-perforation{
+  flex:0 0 0;
+  position:relative;
+  width:0;
+  border-left:2px dashed var(--line);
+  margin:14px 0;
+}
+.ticket-perforation::before,
+.ticket-perforation::after{
+  content:"";
+  position:absolute;left:50%;
+  width:22px;height:22px;border-radius:50%;
+  background:var(--cream);
+  transform:translateX(-50%);
+}
+.ticket-perforation::before{top:-11px}
+.ticket-perforation::after{bottom:-11px}
+
+.ticket-stub{
+  flex:1 1 38%;
+  min-width:0;
+  padding:26px 24px;
+  display:flex;flex-direction:column;gap:10px;
+  background:var(--ocean);
+  color:#fff;
+  border-radius:0 22px 22px 0;
+}
+.ticket-stub label{
+  font-family:'IBM Plex Mono',monospace;font-size:0.62rem;
+  font-weight:600;letter-spacing:0.1em;color:rgba(255,255,255,0.75);
+}
+.budget-input-row{
+  display:flex;align-items:baseline;gap:4px;
+  border-bottom:1.5px solid rgba(255,255,255,0.35);
+  padding-bottom:6px;
+}
+.budget-input-row span{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:1rem}
+#budgetInput{
+  flex:1;min-width:0;border:0;outline:0;background:transparent;
+  color:#fff;font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:1.3rem;
+}
+#budgetInput::placeholder{color:rgba(255,255,255,0.5)}
+
+.budget-bar{height:6px;border-radius:9999px;background:rgba(255,255,255,0.22);overflow:hidden;margin-top:4px}
+.budget-bar-fill{height:100%;border-radius:9999px;background:var(--gold);width:0%;transition:width .25s ease, background .2s ease}
+.budget-bar-fill.over{background:var(--coral-light)}
+
+.budget-numbers{display:flex;justify-content:space-between;font-size:0.72rem;margin-top:2px}
+.budget-numbers strong{display:block;font-family:'IBM Plex Mono',monospace;font-size:0.85rem;margin-top:2px}
+.budget-warning{
+  margin-top:4px;font-size:0.7rem;font-weight:600;color:#FFE1DC;
+  display:none;
+}
+.budget-warning.show{display:block}
+
+.lock-trip-btn{
+  width:100%;padding:16px;border:0;border-radius:16px;
+  background:var(--gold);color:var(--ink);
+  font-weight:700;font-size:0.95rem;
+  box-shadow:0 8px 22px rgba(227,169,58,0.35);
+}
+.lock-trip-btn:hover{background:#EFBB5C}
+
+/* ── READ-ONLY (locked) DISPLAY VARIANTS ── */
+.participant-row.readonly{background:var(--cream)}
+.participant-name-ro{flex:1;min-width:0;font-size:0.85rem;font-weight:600;color:var(--ink)}
+.participant-budget-ro{
+  font-family:'IBM Plex Mono',monospace;font-size:0.78rem;color:var(--ink-soft);
+  background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:5px 10px;
+}
+.stay-name-ro,.transport-route-ro{
+  font-family:'Fraunces',serif;font-weight:600;font-size:1.05rem;color:var(--ink);
+  margin-bottom:6px;
+}
+.stay-meta-ro,.transport-meta-ro{
+  font-family:'IBM Plex Mono',monospace;font-size:0.76rem;color:var(--ink-soft);
+  margin-bottom:3px;
+}
+.stay-notes-ro,.transport-notes-ro{font-size:0.78rem;color:var(--ink-soft);margin-top:6px;font-style:italic}
+.day-item.readonly{padding:9px 0}
+.item-time-ro{
+  flex:0 0 60px;font-family:'IBM Plex Mono',monospace;font-size:0.76rem;color:var(--ink-soft);
+}
+.item-title-ro{flex:1;min-width:0;font-size:0.85rem;color:var(--ink)}
+.item-cost-ro{
+  flex:0 0 auto;font-family:'IBM Plex Mono',monospace;font-size:0.78rem;color:var(--gold);
+}
+
+/* ══════════════════════════════════════════
+   PARTICIPANTS (Peserta)
+══════════════════════════════════════════ */
+.participants-card{
+  background:var(--paper);border-radius:18px;box-shadow:var(--shadow);padding:18px;
+}
+.participant-add-row{display:flex;gap:8px;margin-bottom:14px}
+.participant-add-row input{
+  flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;
+  padding:10px 14px;outline:0;font-size:0.85rem;background:var(--cream);color:var(--ink);
+}
+.participant-add-row input::placeholder{color:var(--ink-faint)}
+.participant-add-row input:focus{border-color:var(--ocean)}
+.participant-add-row button{
+  flex:0 0 auto;border:0;background:var(--ocean);color:#fff;border-radius:12px;
+  padding:0 18px;font-weight:600;font-size:0.82rem;
+}
+.participant-add-row button:hover{background:var(--ocean-dark)}
+.participants-list{display:flex;flex-direction:column;gap:8px}
+.participant-row{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 10px;background:var(--cream);border-radius:12px;
+}
+.participant-name{
+  flex:1;min-width:0;border:0;background:transparent;outline:0;
+  font-size:0.85rem;font-weight:600;color:var(--ink);
+}
+.participant-name::placeholder{color:var(--ink-faint);font-weight:400}
+.participant-budget-field{
+  display:flex;align-items:center;gap:3px;flex:0 0 auto;
+  background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:5px 8px;
+}
+.participant-budget-field span{font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--ink-soft)}
+.participant-budget{
+  width:78px;border:0;outline:0;background:transparent;
+  font-family:'IBM Plex Mono',monospace;font-size:0.78rem;text-align:right;color:var(--ink);
+}
+.participant-budget::placeholder{color:var(--ink-faint)}
+.equalize-btn{
+  margin-top:10px;width:100%;padding:9px;border:1.5px dashed var(--line);border-radius:12px;
+  background:transparent;color:var(--ocean);font-weight:600;font-size:0.78rem;
+}
+.equalize-btn:hover{background:var(--ocean-light)}
+.participants-empty{color:var(--ink-soft);font-size:0.82rem}
+
+/* ══════════════════════════════════════════
+   ITINERARY
+══════════════════════════════════════════ */
+.itinerary-empty{
+  background:var(--paper);border:1.5px dashed var(--line);border-radius:18px;
+  padding:26px;text-align:center;color:var(--ink-soft);font-size:0.85rem;
+}
+
+.day-card{
+  background:var(--paper);border-radius:18px;box-shadow:var(--shadow);
+  margin-bottom:14px;overflow:hidden;
+}
+.day-card-head{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:14px 18px;border-bottom:1px solid var(--line);
+}
+.day-badge{
+  font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:0.72rem;
+  background:var(--ocean-light);color:var(--ocean-dark);
+  padding:4px 10px;border-radius:9999px;
+}
+.day-date{font-size:0.82rem;color:var(--ink-soft);flex:1;min-width:0}
+.day-total{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:0.8rem;color:var(--gold);white-space:nowrap}
+
+.day-items{padding:6px 18px}
+.day-item{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 0;border-bottom:1px dashed var(--line);
+}
+.day-item:last-child{border-bottom:0}
+.day-item input[type="time"]{
+  flex:0 0 84px;border:0;outline:0;background:var(--cream);
+  border-radius:8px;padding:6px 8px;font-size:0.78rem;
+  font-family:'IBM Plex Mono',monospace;color:var(--ink);
+}
+.day-item .item-title{
+  flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;
+  font-size:0.85rem;color:var(--ink);
+}
+.day-item .item-title::placeholder{color:var(--ink-faint)}
+.day-item .item-cost{
+  flex:0 0 100px;border:0;outline:0;background:transparent;
+  text-align:right;font-family:'IBM Plex Mono',monospace;font-size:0.8rem;
+  color:var(--ink-soft);
+}
+.day-item .item-cost::placeholder{color:var(--ink-faint)}
+
+.icon-del{
+  flex:0 0 auto;width:22px;height:22px;border:0;background:transparent;
+  border-radius:50%;color:var(--ink-faint);font-size:0.95rem;line-height:1;
+  display:grid;place-items:center;
+}
+.icon-del:hover{background:var(--coral-light);color:var(--coral)}
+
+.add-item-btn{
+  width:100%;padding:10px;border:0;background:transparent;
+  color:var(--ocean);font-weight:600;font-size:0.78rem;
+  border-top:1px dashed var(--line);margin-top:4px;
+}
+.add-item-btn:hover{background:var(--ocean-light)}
+
+/* ══════════════════════════════════════════
+   STAYS (Penginapan)
+══════════════════════════════════════════ */
+.stay-card{
+  background:var(--paper);border-radius:18px;box-shadow:var(--shadow);
+  padding:18px;margin-bottom:14px;
+}
+.stay-row-top{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.stay-name{
+  flex:1;min-width:0;border:0;outline:0;background:transparent;
+  font-family:'Fraunces',serif;font-weight:600;font-size:1.1rem;color:var(--ink);
+  border-bottom:1.5px solid var(--line);padding-bottom:6px;
+}
+.stay-name::placeholder{color:var(--ink-faint);font-weight:500}
+
+.stay-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px}
+.stay-field label{
+  display:block;font-family:'IBM Plex Mono',monospace;font-size:0.6rem;
+  font-weight:600;letter-spacing:0.08em;color:var(--ink-soft);margin-bottom:4px;
+}
+.stay-field input{
+  width:100%;border:0;border-bottom:1.5px solid var(--line);background:transparent;
+  outline:0;font-size:0.8rem;color:var(--ink);padding:2px 0 5px;
+  font-family:'IBM Plex Mono',monospace;
+}
+.stay-nights-value{
+  font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:0.85rem;
+  color:var(--ocean-dark);padding:2px 0 5px;display:block;
+}
+.stay-notes{
+  width:100%;border:0;border-bottom:1.5px solid var(--line);background:transparent;
+  outline:0;font-size:0.8rem;color:var(--ink-soft);padding:6px 0;margin-bottom:10px;
+}
+.stay-notes::placeholder{color:var(--ink-faint)}
+.stay-free-toggle{
+  display:flex;align-items:center;gap:8px;
+  font-size:0.78rem;color:var(--ink-soft);
+  margin:-2px 0 10px;cursor:pointer;user-select:none;
+}
+.stay-free-toggle input{width:15px;height:15px;flex:0 0 auto;accent-color:var(--ocean)}
+.stay-price:disabled{color:var(--ink-faint);text-decoration:line-through}
+.stay-bottom{display:flex;align-items:center;justify-content:space-between}
+.stay-total{font-family:'IBM Plex Mono',monospace;font-size:0.85rem;color:var(--gold);font-weight:600}
+
+.add-stay-btn{
+  width:100%;padding:14px;border:1.5px dashed var(--line);border-radius:16px;
+  background:transparent;color:var(--ocean);font-weight:600;font-size:0.85rem;
+}
+.add-stay-btn:hover{background:var(--ocean-light);border-color:var(--ocean)}
+
+/* ══════════════════════════════════════════
+   FOOTER
+══════════════════════════════════════════ */
+.app-footer{
+  margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+}
+.app-footer span{font-size:0.72rem;color:var(--ink-soft)}
+.reset-link{
+  border:0;background:transparent;color:var(--coral);font-weight:600;
+  font-size:0.72rem;text-decoration:underline;padding:0;
+}
+
+/* ── RESPONSIVE ── */
+@media(max-width:640px){
+  .ticket{flex-direction:column;border-radius:22px}
+  .ticket-main{padding:22px 20px 18px}
+  .ticket-summary{padding:22px 20px 18px}
+  .ticket-grid{grid-template-columns:1fr 1fr;row-gap:14px}
+  .ticket-perforation{
+    width:auto;height:0;border-left:0;border-top:2px dashed var(--line);margin:0 18px;
+  }
+  .ticket-perforation::before,.ticket-perforation::after{
+    top:50%;left:auto;transform:translateY(-50%);
+  }
+  .ticket-perforation::before{left:-11px}
+  .ticket-perforation::after{left:auto;right:-11px}
+  .ticket-stub{border-radius:0 0 22px 22px;padding:20px}
+  .destination-input{font-size:1.5rem}
+
+  .stay-grid{grid-template-columns:1fr 1fr}
+  .day-item{flex-wrap:wrap}
+  .day-item .item-title{flex:1 1 100%;order:1}
+  .day-item input[type="time"]{order:2}
+  .day-item .item-cost{order:3;text-align:left}
+  .day-item .icon-del{order:4;margin-left:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ── SIDEBAR (desktop: static / mobile: off-canvas drawer) ── -->
+  <aside class="sidebar" id="sidebar">
+
+    <div class="sidebar-top">
+      <button class="sidebar-close" id="sidebarClose" aria-label="Tutup menu">&times;</button>
+    </div>
+
+    <div class="sidebar-brand">
+      <div class="app-logo">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 21s7-7.6 7-12a7 7 0 10-14 0c0 4.4 7 12 7 12z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>
+            <circle cx="12" cy="9" r="2.4" fill="#fff"/>
+        </svg>
+      </div>
+      <div>
+        <div class="app-title">Dolan</div>
+        <div class="app-tagline">Plan. Go. Dolan.</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#dashboard" class="sidebar-link active" data-nav="dashboard">
+        <span class="nav-icon">🧭</span><span>Dashboard</span>
+      </a>
+      <a href="#bills" class="sidebar-link" data-nav="bills">
+        <span class="nav-icon">🧾</span><span>Tagihan</span>
+      </a>
+      <a href="#history" class="sidebar-link" data-nav="history">
+        <span class="nav-icon">🗂️</span><span>Riwayat Trip</span>
+      </a>
+      <a href="#todo" class="sidebar-link" data-nav="todo">
+        <span class="nav-icon">✅</span><span>To Do</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer-area">
+      <button id="resetBtn" class="reset-link">Reset semua data</button>
+      <span class="sidebar-copyright">Dolan © 2026</span>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- ── MAIN CONTENT ── -->
+  <div class="main-content">
+
+    <header class="topbar">
+      <button class="hamburger" id="btnHamburger" aria-label="Buka menu">☰</button>
+      <div class="topbar-brand">
+        <span class="topbar-title">Dolan</span>
+        <div class="app-logo app-logo-sm">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 21s7-7.6 7-12a7 7 0 10-14 0c0 4.4 7 12 7 12z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>
+            <circle cx="12" cy="9" r="2.4" fill="#fff"/>
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <div class="content-inner">
+
+      <!-- ══════════════════════════════════════
+           DASHBOARD  (main / home view)
+      ══════════════════════════════════════ -->
+      <section id="dashboard" class="view-panel is-active">
+
+        <!-- TICKET / TRIP SETUP -->
+        <section class="ticket">
+          <div class="ticket-main" id="ticketForm">
+            <div class="ticket-eyebrow">DESTINASI</div>
+            <input type="text" id="destination" class="destination-input" placeholder="Mau ke mana nih?" maxlength="60" />
+
+            <div class="route">
+              <span class="route-dot"></span>
+              <span class="route-line"></span>
+              <span class="route-plane">✈️</span>
+              <span class="route-line"></span>
+              <span class="route-dot end"></span>
+            </div>
+
+            <div class="ticket-grid">
+              <div class="ticket-field">
+                <label>BERANGKAT</label>
+                <input type="date" id="startDate" />
+              </div>
+              <div class="ticket-field">
+                <label>PULANG</label>
+                <input type="date" id="endDate" />
+              </div>
+              <div class="ticket-field">
+                <label>DURASI</label>
+                <span class="duration-value" id="durationValue">– hari</span>
+              </div>
+            </div>
+
+            <div class="traveler-name-field" id="travelerNameField">
+              <label id="travelerNameLabel">NAMA KAMU</label>
+              <input type="text" id="travelerNameInput" placeholder="Nama kamu..." maxlength="40" />
+            </div>
+          </div>
+
+          <div class="ticket-summary hidden" id="ticketSummary">
+            <button type="button" id="ticketEditBtn" class="ticket-edit-btn">✏️ Edit</button>
+            <div class="ticket-summary-greeting" id="summaryGreeting">Hi! 👋</div>
+            <div class="ticket-summary-dest">Rencana perjalanan ke <strong id="summaryDest"></strong></div>
+            <div class="ticket-summary-duration" id="summaryDuration"></div>
+          </div>
+
+          <div class="ticket-perforation"></div>
+
+          <div class="ticket-stub">
+            <label>BUDGET LIBURAN</label>
+            <div class="budget-input-row">
+              <span>Rp</span>
+              <input type="text" id="budgetInput" inputmode="decimal" placeholder="0" autocomplete="off" />
+            </div>
+            <div class="budget-bar"><div class="budget-bar-fill" id="budgetFill"></div></div>
+            <div class="budget-numbers">
+              <span>Terpakai<strong id="spentValue">Rp0</strong></span>
+              <span style="text-align:right">Sisa<strong id="remainingValue">Rp0</strong></span>
+            </div>
+            <span class="budget-warning" id="budgetWarning">Over budget! Coba kurangi rencana ✂️</span>
+          </div>
+        </section>
+
+        <!-- ITINERARY (main focus, right after the ticket) -->
+        <section id="itinerary-block">
+          <div class="section-head">
+            <h2><span class="section-stamp">🗓️</span> Itinerary Perjalanan</h2>
+            <span class="section-sub">Susun rencana harian biar liburan makin smooth</span>
+          </div>
+          <div id="itineraryContainer"></div>
+        </section>
+
+        <!-- DETAIL TRIP: PESERTA  |  NGINAP + TRANSPORT (side by side, secondary/simple) -->
+        <div class="detail-trip-label">📋 Detail Trip</div>
+        <div class="dashboard-grid">
+
+          <div class="dash-col">
+            <div class="section-head">
+              <h2><span class="section-stamp">👥</span> Peserta Liburan</h2>
+              <span class="section-sub">Siapa aja, sekalian atur budget per orang</span>
+            </div>
+            <div class="participants-card">
+              <div class="participant-add-row">
+                <input type="text" id="participantInput" placeholder="Nama peserta..." maxlength="40" />
+                <button id="addParticipantBtn">+ Tambah</button>
+              </div>
+              <div class="participants-list" id="participantsList"></div>
+              <button type="button" id="equalizeBudgetBtn" class="equalize-btn">⚖️ Samakan budget per orang</button>
+            </div>
+          </div>
+
+          <div class="dash-col">
+            <div class="section-head">
+              <h2><span class="section-stamp">🏨</span> Tempat Menginap</h2>
+              <span class="section-sub">Hotel, homestay, atau nginep gratis</span>
+            </div>
+            <div id="staysContainer"></div>
+            <button id="addStayBtn" class="add-stay-btn">+ Tambah Penginapan</button>
+
+            <div class="section-head" style="margin-top:22px">
+              <h2><span class="section-stamp">🚗</span> Transport Liburan</h2>
+              <span class="section-sub">Pesawat, kereta, bus, atau mobil pribadi</span>
+            </div>
+            <div id="transportContainer"></div>
+            <button id="addTransportBtn" class="add-stay-btn">+ Tambah Transport</button>
+          </div>
+
+        </div><!-- /dashboard-grid -->
+
+        <button type="button" id="lockTripBtn" class="lock-trip-btn hidden">💾 Simpan Rencana</button>
+
+      </section><!-- /#dashboard -->
+
+      <!-- ══════════════════════════════════════
+           TAGIHAN (bill splitting)
+      ══════════════════════════════════════ -->
+      <section id="bills" class="view-panel">
+        <div class="section-head">
+          <h2><span class="section-stamp">🧾</span> Tagihan</h2>
+          <span class="section-sub">Yang nalangin tinggal input, otomatis kebagi ke peserta</span>
+        </div>
+        <div id="billsContainer"></div>
+        <button type="button" id="addBillBtn" class="add-stay-btn">+ Tambah Tagihan</button>
+        <div id="balanceSummary"></div>
+      </section>
+
+      <!-- ══════════════════════════════════════
+           RIWAYAT TRIP
+      ══════════════════════════════════════ -->
+      <section id="history" class="view-panel">
+        <div class="section-head">
+          <h2><span class="section-stamp">🗂️</span> Riwayat Trip</h2>
+          <span class="section-sub">Trip yang udah disimpan atau otomatis kearsip karena tanggalnya lewat</span>
+        </div>
+        <div id="historyContainer"></div>
+      </section>
+
+      <!-- ══════════════════════════════════════
+           TO DO
+      ══════════════════════════════════════ -->
+      <section id="todo" class="view-panel">
+        <div class="section-head">
+          <h2><span class="section-stamp">✅</span> To Do</h2>
+          <span class="section-sub">Packing, pesen tiket, urus dokumen, dll</span>
+        </div>
+        <div class="todo-card">
+          <div class="todo-add-row">
+            <input type="text" id="todoInput" placeholder="Mis. Packing baju, pesen tiket pesawat..." maxlength="80" />
+          </div>
+          <div class="todo-add-meta">
+            <select id="todoAssignee">
+              <option value="">Siapa aja</option>
+            </select>
+            <input type="date" id="todoDueDate" />
+            <button id="addTodoBtn">+ Tambah</button>
+          </div>
+          <div class="todo-list" id="todoList"></div>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <span>Dolan © 2026 · Plan. Go. Dolan.</span>
+      </footer>
+
+    </div><!-- /content-inner -->
+  </div><!-- /main-content -->
+</div><!-- /app-shell -->
+
+<script>
+'use strict';
+
+const STORAGE_KEY = 'dolan_v1';
+
+let state = {
+  trip: { destination: '', startDate: '', endDate: '', budget: 0, travelerName: '', locked: false },
+  participants: [], // [ {id,name,budget} ]
+  history: [],       // [ {id,destination,startDate,endDate,budget,participants,spent} ] – saved/archived trips
+  itinerary: {},   // { 'YYYY-MM-DD': [ {time,title,cost} ] }
+  stays: [],        // [ {id,name,checkin,checkout,pricePerNight,notes,free} ]
+  transport: [],    // [ {id,type,route,date,price,notes} ]
+  todos: [],        // [ {id,text,assignee,dueDate,done} ]
+  bills: [],        // [ {id,description,amount,paidBy,splitMode,customSplits} ]
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = { ...state, ...JSON.parse(raw) };
+  } catch { /* keep defaults */ }
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+// ── FORMATTING ──
+function formatRp(n) {
+  const num = Math.round(Number(n) || 0);
+  return 'Rp' + num.toLocaleString('id-ID');
+}
+function parseRp(val) {
+  if (!val) return 0;
+  const cleaned = String(val).replace(/[^\d]/g, '');
+  return parseInt(cleaned, 10) || 0;
+}
+function liveFormatDigits(input) {
+  const raw = parseRp(input.value);
+  const selEnd = input.selectionStart;
+  const before = input.value;
+  const formatted = raw > 0 ? raw.toLocaleString('id-ID') : '';
+  if (before !== formatted) {
+    input.value = formatted;
+    const diff = formatted.length - before.length;
+    try { input.setSelectionRange(selEnd + diff, selEnd + diff); } catch (_) {}
+  }
+}
+
+// ── DATE HELPERS ──
+function toDate(str) { return str ? new Date(str + 'T00:00:00') : null; }
+function diffDays(a, b) {
+  if (!a || !b) return 0;
+  const d = Math.round((toDate(b) - toDate(a)) / 86400000);
+  return d;
+}
+function dateRange(start, end) {
+  const out = [];
+  if (!start || !end) return out;
+  let d = toDate(start);
+  const last = toDate(end);
+  if (!d || !last || d > last) return out;
+  while (d <= last) {
+    out.push(d.toISOString().slice(0, 10));
+    d = new Date(d.getTime() + 86400000);
+  }
+  return out;
+}
+function formatDayLabel(dateStr) {
+  const d = toDate(dateStr);
+  return d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+// ── ITINERARY DATA ──
+function getDayItems(dateStr) {
+  if (!state.itinerary[dateStr]) state.itinerary[dateStr] = [];
+  return state.itinerary[dateStr];
+}
+function dayTotal(dateStr) {
+  return (state.itinerary[dateStr] || []).reduce((sum, it) => sum + (Number(it.cost) || 0), 0);
+}
+
+// ── BUDGET CALC ──
+function totalItineraryCost() {
+  return dateRange(state.trip.startDate, state.trip.endDate)
+    .reduce((sum, d) => sum + dayTotal(d), 0);
+}
+function totalStaysCost() {
+  return state.stays.reduce((sum, s) => {
+    if (s.free) return sum;
+    const nights = Math.max(0, diffDays(s.checkin, s.checkout));
+    return sum + nights * (Number(s.pricePerNight) || 0);
+  }, 0);
+}
+function totalTransportCost() {
+  return state.transport.reduce((sum, t) => sum + (Number(t.price) || 0), 0);
+}
+function updateBudgetSummary() {
+  const spent = totalItineraryCost() + totalStaysCost() + totalTransportCost();
+  const budget = Number(state.trip.budget) || 0;
+  const remaining = budget - spent;
+  const pct = budget > 0 ? Math.min(100, Math.round((spent / budget) * 100)) : 0;
+
+  document.getElementById('spentValue').textContent = formatRp(spent);
+  document.getElementById('remainingValue').textContent = formatRp(remaining);
+  const fill = document.getElementById('budgetFill');
+  fill.style.width = pct + '%';
+  fill.classList.toggle('over', spent > budget && budget > 0);
+  document.getElementById('budgetWarning').classList.toggle('show', spent > budget && budget > 0);
+}
+
+// ── RENDER: TICKET ──
+function renderTicket() {
+  document.getElementById('destination').value = state.trip.destination || '';
+  document.getElementById('startDate').value = state.trip.startDate || '';
+  document.getElementById('endDate').value = state.trip.endDate || '';
+
+  const days = dateRange(state.trip.startDate, state.trip.endDate);
+  const durationText = days.length === 0
+    ? '– hari'
+    : `${days.length} Hari ${Math.max(0, days.length - 1)} Malam`;
+  document.getElementById('durationValue').textContent = durationText;
+
+  const budgetInput = document.getElementById('budgetInput');
+  budgetInput.value = state.trip.budget > 0 ? Number(state.trip.budget).toLocaleString('id-ID') : '';
+  budgetInput.disabled = state.trip.locked;
+
+  // Traveler / group name field: label adapts to participant count
+  const isGroup = state.participants.length > 1;
+  document.getElementById('travelerNameLabel').textContent = isGroup ? 'NAMA ROMBONGAN/GRUP' : 'NAMA KAMU';
+  const nameInput = document.getElementById('travelerNameInput');
+  nameInput.placeholder = isGroup ? 'Mis. Rombongan Keluarga, Trip Sekolah...' : 'Nama kamu...';
+  nameInput.value = state.trip.travelerName || '';
+
+  const hasDestination = !!state.trip.destination.trim();
+
+  // Toggle setup-form vs locked summary view
+  const showSummary = hasDestination && state.trip.locked;
+  document.getElementById('ticketForm').classList.toggle('hidden', showSummary);
+  document.getElementById('ticketSummary').classList.toggle('hidden', !showSummary);
+
+  if (showSummary) {
+    const name = (state.trip.travelerName || '').trim();
+    document.getElementById('summaryGreeting').textContent = isGroup
+      ? (name || 'Rombongan kalian') + ' 👋'
+      : `Hi, ${name || 'Traveler'}! 👋`;
+    document.getElementById('summaryDest').textContent = state.trip.destination;
+    document.getElementById('summaryDuration').textContent = durationText;
+  }
+
+  // The "Simpan Rencana" button only makes sense pre-lock, once there's a destination
+  document.getElementById('lockTripBtn').classList.toggle('hidden', state.trip.locked || !hasDestination);
+
+  applyLockUI();
+  updateBudgetSummary();
+}
+
+// Toggle visibility of the static add/edit affordances (rows outside the
+// dynamically-rendered containers) based on the trip's locked state.
+function applyLockUI() {
+  const locked = state.trip.locked;
+  document.querySelector('.participant-add-row')?.classList.toggle('hidden', locked);
+  document.getElementById('equalizeBudgetBtn')?.classList.toggle('hidden', locked);
+  document.getElementById('addStayBtn')?.classList.toggle('hidden', locked);
+  document.getElementById('addTransportBtn')?.classList.toggle('hidden', locked);
+}
+
+// ── RENDER: PARTICIPANTS ──
+function renderParticipants() {
+  const container = document.getElementById('participantsList');
+  if (!state.participants || state.participants.length === 0) {
+    container.innerHTML = `<span class="participants-empty">🧳 Wah, Solo Trip! Cuma kamu aja yang liburan kali ini. Kalau nanti ada yang gabung, tambahin aja di sini.</span>`;
+    return;
+  }
+
+  if (state.trip.locked) {
+    container.innerHTML = state.participants.map(p => `
+      <div class="participant-row readonly" data-id="${p.id}">
+        <span class="participant-name-ro">${escHtml(p.name || '(tanpa nama)')}</span>
+        <span class="participant-budget-ro">Rp${p.budget ? Number(p.budget).toLocaleString('id-ID') : '0'}</span>
+      </div>`).join('');
+    return;
+  }
+
+  container.innerHTML = state.participants.map(p => `
+    <div class="participant-row" data-id="${p.id}">
+      <input type="text" class="participant-name" placeholder="Nama" value="${escHtml(p.name || '')}" />
+      <div class="participant-budget-field">
+        <span>Rp</span>
+        <input type="text" class="participant-budget rp-input" placeholder="0" value="${p.budget ? Number(p.budget).toLocaleString('id-ID') : ''}" />
+      </div>
+      <button class="icon-del" data-action="del-participant" data-id="${p.id}" aria-label="Hapus">&times;</button>
+    </div>`).join('');
+}
+
+function addParticipant() {
+  const input = document.getElementById('participantInput');
+  const name = input.value.trim();
+  if (!name) return;
+  state.participants.push({ id: uid(), name, budget: 0 });
+  input.value = '';
+  saveState();
+  renderParticipants();
+  renderTicket(); // participant count may flip Nama Kamu <-> Nama Rombongan
+  input.focus();
+}
+
+function equalizeBudgets() {
+  if (state.participants.length === 0) {
+    alert('Tambahin peserta dulu ya.');
+    return;
+  }
+  const share = Math.floor((Number(state.trip.budget) || 0) / state.participants.length);
+  state.participants.forEach(p => { p.budget = share; });
+  saveState();
+  renderParticipants();
+}
+
+// ── RENDER: TRAVEL HISTORY (sidebar, auto-logged from saved trips) ──
+function renderHistory() {
+  const container = document.getElementById('historyContainer');
+  if (!state.history || state.history.length === 0) {
+    container.innerHTML = `<div class="history-empty-page">Belum ada trip yang disimpan. Rencanain trip di Dashboard, terus simpan ke sini ✈️</div>`;
+    return;
+  }
+  container.innerHTML = [...state.history].reverse().map(h => {
+    const days = dateRange(h.startDate, h.endDate).length;
+    const nights = Math.max(0, days - 1);
+    const budget = Number(h.budget) || 0;
+    const spent = Number(h.spent) || 0;
+    const over = budget > 0 && spent > budget;
+    const dateTxt = (h.startDate && h.endDate)
+      ? `${formatDayLabel(h.startDate)} – ${formatDayLabel(h.endDate)}`
+      : 'Tanggal belum diisi';
+    const peopleTxt = (h.participants && h.participants.length)
+      ? `👥 ${h.participants.map(escHtml).join(', ')}`
+      : '👥 Belum ada peserta tercatat';
+
+    return `
+      <div class="trip-card" data-id="${h.id}">
+        <div class="trip-card-top">
+          <div>
+            <div class="trip-card-dest">${escHtml(h.destination || 'Tanpa nama')}</div>
+            <div class="trip-card-dates">${dateTxt}${days > 0 ? ` · ${days}H ${nights}M` : ''}</div>
+          </div>
+          <button class="icon-del" data-action="del-history" data-id="${h.id}" aria-label="Hapus">&times;</button>
+        </div>
+        <div class="trip-card-stats">
+          <div class="trip-stat">Budget<strong>${formatRp(budget)}</strong></div>
+          <div class="trip-stat ${over ? 'over' : ''}">Terpakai<strong>${formatRp(spent)}</strong></div>
+        </div>
+        <div class="trip-card-people">${peopleTxt}</div>
+      </div>`;
+  }).join('');
+}
+
+function archiveCurrentTrip() {
+  state.history.push({
+    id: uid(),
+    destination: state.trip.destination || 'Trip tanpa nama',
+    startDate: state.trip.startDate,
+    endDate: state.trip.endDate,
+    budget: state.trip.budget,
+    participants: state.participants.map(p => p.name),
+    spent: totalItineraryCost() + totalStaysCost() + totalTransportCost(),
+  });
+
+  state.trip = { destination: '', startDate: '', endDate: '', budget: 0, travelerName: '', locked: false };
+  state.participants = [];
+  state.itinerary = {};
+  state.stays = [];
+  state.transport = [];
+  state.todos = [];
+  state.bills = [];
+}
+
+function lockTrip() {
+  if (!state.trip.destination.trim()) return;
+  state.trip.locked = true;
+  saveState();
+  renderAll();
+  document.querySelector('.main-content')?.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function unlockTrip() {
+  state.trip.locked = false;
+  saveState();
+  renderAll();
+}
+
+// Auto-archive: once the trip's end date has passed, quietly move it to
+// history so the dashboard doesn't keep showing a finished trip.
+function autoArchiveIfExpired() {
+  if (!state.trip.endDate) return false;
+  const end = toDate(state.trip.endDate);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (end < today) {
+    archiveCurrentTrip();
+    saveState();
+    return true;
+  }
+  return false;
+}
+
+// ── RENDER: ITINERARY ──
+function renderItinerary() {
+  const container = document.getElementById('itineraryContainer');
+  const days = dateRange(state.trip.startDate, state.trip.endDate);
+
+  if (days.length === 0) {
+    container.innerHTML = `<div class="itinerary-empty">Isi tanggal berangkat &amp; pulang dulu di atas, nanti itinerary-nya kebentuk otomatis ✨</div>`;
+    return;
+  }
+
+  if (state.trip.locked) {
+    container.innerHTML = days.map((dateStr, i) => {
+      const items = getDayItems(dateStr).filter(it => (it.title || '').trim() || it.cost);
+      const itemsHtml = items.length
+        ? items.map(it => `
+          <div class="day-item readonly">
+            <span class="item-time-ro">${it.time || '--:--'}</span>
+            <span class="item-title-ro">${escHtml(it.title || '(tanpa judul)')}</span>
+            <span class="item-cost-ro">${it.cost ? formatRp(it.cost) : ''}</span>
+          </div>`).join('')
+        : `<div class="day-item readonly"><span class="item-title-ro" style="color:var(--ink-faint)">Belum ada rencana hari ini</span></div>`;
+
+      return `
+        <div class="day-card">
+          <div class="day-card-head">
+            <span class="day-badge">Hari ${i + 1}</span>
+            <span class="day-date">${formatDayLabel(dateStr)}</span>
+            <span class="day-total">${formatRp(dayTotal(dateStr))}</span>
+          </div>
+          <div class="day-items">${itemsHtml}</div>
+        </div>`;
+    }).join('');
+    return;
+  }
+
+  container.innerHTML = days.map((dateStr, i) => {
+    const items = getDayItems(dateStr);
+    const itemsHtml = items.map((it, idx) => `
+      <div class="day-item" data-date="${dateStr}" data-idx="${idx}">
+        <input type="time" class="item-time" value="${it.time || ''}" />
+        <input type="text" class="item-title" placeholder="Aktivitas / tempat" value="${escHtml(it.title || '')}" />
+        <input type="text" class="item-cost rp-input" placeholder="Rp0" value="${it.cost ? Number(it.cost).toLocaleString('id-ID') : ''}" />
+        <button class="icon-del" data-action="del-item" data-date="${dateStr}" data-idx="${idx}" aria-label="Hapus">&times;</button>
+      </div>`).join('');
+
+    return `
+      <div class="day-card">
+        <div class="day-card-head">
+          <span class="day-badge">Hari ${i + 1}</span>
+          <span class="day-date">${formatDayLabel(dateStr)}</span>
+          <span class="day-total" data-total-for="${dateStr}">${formatRp(dayTotal(dateStr))}</span>
+        </div>
+        <div class="day-items">${itemsHtml}</div>
+        <button class="add-item-btn" data-action="add-item" data-date="${dateStr}">+ Tambah aktivitas</button>
+      </div>`;
+  }).join('');
+}
+
+// ── RENDER: STAYS ──
+function renderStays() {
+  const container = document.getElementById('staysContainer');
+  if (state.stays.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  if (state.trip.locked) {
+    container.innerHTML = state.stays.map(s => {
+      const nights = Math.max(0, diffDays(s.checkin, s.checkout));
+      const total = s.free ? 0 : nights * (Number(s.pricePerNight) || 0);
+      const dateTxt = (s.checkin && s.checkout)
+        ? `${formatDayLabel(s.checkin)} – ${formatDayLabel(s.checkout)} · ${nights} malam`
+        : 'Tanggal belum diisi';
+      return `
+        <div class="stay-card" data-id="${s.id}">
+          <div class="stay-name-ro">${escHtml(s.name || 'Tanpa nama')}</div>
+          <div class="stay-meta-ro">${dateTxt}</div>
+          <div class="stay-meta-ro">${s.free ? '🏠 Nginep gratis' : formatRp(s.pricePerNight) + '/malam'}</div>
+          ${s.notes ? `<div class="stay-notes-ro">${escHtml(s.notes)}</div>` : ''}
+          <div class="stay-bottom"><span></span><span class="stay-total">Total: ${formatRp(total)}</span></div>
+        </div>`;
+    }).join('');
+    return;
+  }
+
+  container.innerHTML = state.stays.map(s => {
+    const nights = Math.max(0, diffDays(s.checkin, s.checkout));
+    const total = s.free ? 0 : nights * (Number(s.pricePerNight) || 0);
+    return `
+      <div class="stay-card" data-id="${s.id}">
+        <div class="stay-row-top">
+          <input type="text" class="stay-name" placeholder="Nama hotel / homestay" value="${escHtml(s.name || '')}" />
+          <button class="icon-del" data-action="del-stay" data-id="${s.id}" aria-label="Hapus">&times;</button>
+        </div>
+        <div class="stay-grid">
+          <div class="stay-field"><label>CHECK-IN</label><input type="date" class="stay-checkin" value="${s.checkin || ''}" /></div>
+          <div class="stay-field"><label>CHECK-OUT</label><input type="date" class="stay-checkout" value="${s.checkout || ''}" /></div>
+          <div class="stay-field"><label>MALAM</label><span class="stay-nights-value">${nights}</span></div>
+          <div class="stay-field"><label>HARGA/MALAM</label><input type="text" class="stay-price rp-input" placeholder="0" ${s.free ? 'disabled' : ''} value="${!s.free && s.pricePerNight ? Number(s.pricePerNight).toLocaleString('id-ID') : ''}" /></div>
+        </div>
+        <label class="stay-free-toggle">
+          <input type="checkbox" class="stay-free" ${s.free ? 'checked' : ''} />
+          <span>🏠 Nginep gratis (rumah keluarga/teman)</span>
+        </label>
+        <input type="text" class="stay-notes" placeholder="Alamat, link booking, dll (opsional)" value="${escHtml(s.notes || '')}" />
+        <div class="stay-bottom"><span></span><span class="stay-total">Total: ${formatRp(total)}</span></div>
+      </div>`;
+  }).join('');
+}
+
+// ── RENDER: TRANSPORT ──
+function renderTransport() {
+  const container = document.getElementById('transportContainer');
+  if (state.transport.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+  const typeOptions = ['✈️ Pesawat', '🚆 Kereta', '🚌 Bus', '🚗 Mobil Pribadi', '🛵 Lainnya'];
+
+  if (state.trip.locked) {
+    container.innerHTML = state.transport.map(t => `
+      <div class="transport-card" data-id="${t.id}">
+        <div class="transport-route-ro">${escHtml(t.type || '')} ${t.route ? '· ' + escHtml(t.route) : ''}</div>
+        <div class="transport-meta-ro">${t.date ? formatDayLabel(t.date) : 'Tanggal belum diisi'} · ${formatRp(t.price)}</div>
+        ${t.notes ? `<div class="transport-notes-ro">${escHtml(t.notes)}</div>` : ''}
+      </div>`).join('');
+    return;
+  }
+
+  container.innerHTML = state.transport.map(t => `
+    <div class="transport-card" data-id="${t.id}">
+      <div class="transport-row-top">
+        <select class="transport-type">
+          ${typeOptions.map(opt => `<option ${t.type === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+        </select>
+        <input type="text" class="transport-route" placeholder="Rute, mis. Jakarta - Bali" value="${escHtml(t.route || '')}" />
+        <button class="icon-del" data-action="del-transport" data-id="${t.id}" aria-label="Hapus">&times;</button>
+      </div>
+      <div class="transport-grid">
+        <div class="transport-field"><label>TANGGAL</label><input type="date" class="transport-date" value="${t.date || ''}" /></div>
+        <div class="transport-field"><label>HARGA</label><input type="text" class="transport-price rp-input" placeholder="0" value="${t.price ? Number(t.price).toLocaleString('id-ID') : ''}" /></div>
+      </div>
+      <input type="text" class="transport-notes" placeholder="No. penerbangan, link tiket, dll (opsional)" value="${escHtml(t.notes || '')}" />
+    </div>`).join('');
+}
+
+// ── RENDER: BILLS (Tagihan / split expenses) ──
+function billShares(bill) {
+  const shares = {};
+  const participants = state.participants;
+  if (participants.length === 0) return shares;
+
+  if (bill.splitMode === 'custom') {
+    participants.forEach(p => { shares[p.id] = Number(bill.customSplits?.[p.id]) || 0; });
+  } else {
+    const equal = participants.length ? (Number(bill.amount) || 0) / participants.length : 0;
+    participants.forEach(p => { shares[p.id] = equal; });
+  }
+  return shares;
+}
+
+function computeBalances() {
+  const balances = {};
+  state.participants.forEach(p => { balances[p.id] = 0; });
+
+  state.bills.forEach(bill => {
+    const shares = billShares(bill);
+    const payer = state.participants.find(p => p.name === bill.paidBy);
+    if (payer) balances[payer.id] = (balances[payer.id] || 0) + (Number(bill.amount) || 0);
+    Object.entries(shares).forEach(([pid, amt]) => {
+      balances[pid] = (balances[pid] || 0) - amt;
+    });
+  });
+  return balances;
+}
+
+// Greedy debt-settlement: turns net balances into the minimal set of
+// "X bayar ke Y sebesar Z" transactions.
+// Pairwise debt settlement: for each pair of people, net out what they
+// actually owe each other from the bills between them (not a global
+// least-transactions shortcut, which can route someone's payment through
+// a third person they never actually shared a bill with).
+function computeSettlements() {
+  const debts = {}; // debts[owerName][payerName] = amount owed
+
+  state.bills.forEach(bill => {
+    if (!bill.paidBy) return;
+    const shares = billShares(bill);
+    state.participants.forEach(p => {
+      if (p.name === bill.paidBy) return; // payer doesn't owe themselves
+      const amt = Number(shares[p.id]) || 0;
+      if (amt <= 0) return;
+      debts[p.name] = debts[p.name] || {};
+      debts[p.name][bill.paidBy] = (debts[p.name][bill.paidBy] || 0) + amt;
+    });
+  });
+
+  const names = state.participants.map(p => p.name);
+  const settlements = [];
+  for (let i = 0; i < names.length; i++) {
+    for (let j = i + 1; j < names.length; j++) {
+      const a = names[i], b = names[j];
+      const aOwesB = (debts[a] && debts[a][b]) || 0;
+      const bOwesA = (debts[b] && debts[b][a]) || 0;
+      const net = Math.round(aOwesB - bOwesA);
+      if (net > 0) settlements.push({ from: a, to: b, amount: net });
+      else if (net < 0) settlements.push({ from: b, to: a, amount: -net });
+    }
+  }
+  return settlements;
+}
+
+function renderBills() {
+  const container = document.getElementById('billsContainer');
+  const addBtn = document.getElementById('addBillBtn');
+
+  if (state.participants.length === 0) {
+    container.innerHTML = `<div class="bills-empty">Tambahin peserta dulu di Dashboard, biar tagihan bisa dibagi ✂️</div>`;
+    addBtn.classList.add('hidden');
+    document.getElementById('balanceSummary').innerHTML = '';
+    return;
+  }
+  addBtn.classList.remove('hidden');
+
+  container.innerHTML = state.bills.map(bill => {
+    const shares = billShares(bill);
+    const sharesHtml = state.participants.map(p => {
+      if (bill.splitMode === 'custom') {
+        return `
+          <div class="share-row">
+            <span>${escHtml(p.name)}</span>
+            <input type="text" class="share-amount-input rp-input" data-pid="${p.id}" value="${shares[p.id] ? Number(shares[p.id]).toLocaleString('id-ID') : ''}" placeholder="0" />
+          </div>`;
+      }
+      return `
+        <div class="share-row">
+          <span>${escHtml(p.name)}</span>
+          <span class="share-amount-ro">${formatRp(shares[p.id] || 0)}</span>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="bill-card" data-id="${bill.id}">
+        <div class="bill-row-top">
+          <input type="text" class="bill-desc" placeholder="Buat apa? Mis. Makan malam" value="${escHtml(bill.description || '')}" />
+          <button class="icon-del" data-action="del-bill" data-id="${bill.id}" aria-label="Hapus">&times;</button>
+        </div>
+        <div class="bill-grid">
+          <div class="bill-field">
+            <label>JUMLAH</label>
+            <div class="bill-amount-row">
+              <span>Rp</span>
+              <input type="text" class="bill-amount rp-input" placeholder="0" value="${bill.amount ? Number(bill.amount).toLocaleString('id-ID') : ''}" />
+            </div>
+          </div>
+          <div class="bill-field">
+            <label>DIBAYAR OLEH</label>
+            <select class="bill-paidby">
+              <option value="">Pilih...</option>
+              ${state.participants.map(p => `<option value="${escHtml(p.name)}" ${bill.paidBy === p.name ? 'selected' : ''}>${escHtml(p.name)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="bill-split-toggle">
+          <button type="button" class="split-btn ${bill.splitMode !== 'custom' ? 'active' : ''}" data-mode="equal">⚖️ Rata</button>
+          <button type="button" class="split-btn ${bill.splitMode === 'custom' ? 'active' : ''}" data-mode="custom">✍️ Custom per orang</button>
+        </div>
+        <div class="bill-shares">${sharesHtml}</div>
+      </div>`;
+  }).join('');
+
+  renderBalanceSummary();
+}
+
+function renderBalanceSummary() {
+  const el = document.getElementById('balanceSummary');
+  if (state.participants.length === 0 || state.bills.length === 0) {
+    el.innerHTML = '';
+    return;
+  }
+  const balances = computeBalances();
+  const rows = state.participants.map(p => {
+    const bal = Math.round(balances[p.id] || 0);
+    let cls = 'settled', text = 'Lunas';
+    if (bal > 0) { cls = 'owed'; text = `Nagih ${formatRp(bal)}`; }
+    else if (bal < 0) { cls = 'owes'; text = `Harus bayar ${formatRp(Math.abs(bal))}`; }
+    return `
+      <div class="balance-row">
+        <span class="balance-name">${escHtml(p.name)}</span>
+        <span class="balance-amount ${cls}">${text}</span>
+      </div>`;
+  }).join('');
+
+  const settlements = computeSettlements();
+  const settleHtml = settlements.length
+    ? settlements.map(t => `
+      <div class="settle-row">
+        <span class="settle-name">${escHtml(t.from)}</span>
+        <span class="settle-arrow">→</span>
+        <span class="settle-name">${escHtml(t.to)}</span>
+        <span class="settle-amount">${formatRp(t.amount)}</span>
+      </div>`).join('')
+    : `<span class="settle-empty">Semua udah lunas, nggak ada yang perlu transfer 🎉</span>`;
+
+  el.innerHTML = `
+    <div class="balance-summary-card">
+      <div class="balance-summary-title">Ringkasan Saldo</div>
+      ${rows}
+    </div>
+    <div class="balance-summary-card">
+      <div class="balance-summary-title">Siapa Bayar ke Siapa</div>
+      ${settleHtml}
+    </div>`;
+}
+
+// ── RENDER: TODO ──
+function populateTodoAssigneeOptions() {
+  const select = document.getElementById('todoAssignee');
+  const current = select.value;
+  select.innerHTML = `<option value="">Siapa aja</option>` +
+    state.participants.map(p => `<option value="${escHtml(p.name)}">${escHtml(p.name)}</option>`).join('');
+  if ([...select.options].some(o => o.value === current)) select.value = current;
+}
+
+function renderTodos() {
+  populateTodoAssigneeOptions();
+
+  const container = document.getElementById('todoList');
+  if (!state.todos || state.todos.length === 0) {
+    container.innerHTML = `<span class="todo-empty">Belum ada to-do. Coba tambahin "Packing baju" atau "Pesen tiket pesawat" 😉</span>`;
+    return;
+  }
+  container.innerHTML = state.todos.map(td => {
+    const metaBits = [];
+    if (td.assignee) metaBits.push(`👤 ${escHtml(td.assignee)}`);
+    if (td.dueDate) metaBits.push(`📅 ${formatDayLabel(td.dueDate)}`);
+    const metaHtml = metaBits.length ? `<span class="todo-item-meta">${metaBits.join(' · ')}</span>` : '';
+    return `
+    <div class="todo-item ${td.done ? 'done' : ''}" data-id="${td.id}">
+      <input type="checkbox" class="todo-check" ${td.done ? 'checked' : ''} />
+      <div class="todo-item-body">
+        <span class="todo-text">${escHtml(td.text)}</span>
+        ${metaHtml}
+      </div>
+      <button class="icon-del" data-action="del-todo" data-id="${td.id}" aria-label="Hapus">&times;</button>
+    </div>`;
+  }).join('');
+}
+
+function addTodo() {
+  const input = document.getElementById('todoInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const assignee = document.getElementById('todoAssignee').value;
+  const dueDate = document.getElementById('todoDueDate').value;
+  state.todos.push({ id: uid(), text, assignee, dueDate, done: false });
+  input.value = '';
+  document.getElementById('todoDueDate').value = '';
+  saveState();
+  renderTodos();
+  input.focus();
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function renderAll() {
+  renderTicket();
+  renderParticipants();
+  renderHistory();
+  renderItinerary();
+  renderStays();
+  renderTransport();
+  renderBills();
+  renderTodos();
+}
+
+// ══════════════════════════════════════════
+// EVENTS
+// ══════════════════════════════════════════
+
+// Ticket fields
+document.getElementById('destination').addEventListener('input', e => {
+  state.trip.destination = e.target.value;
+  saveState();
+  document.getElementById('lockTripBtn').classList.toggle('hidden', state.trip.locked || !e.target.value.trim());
+});
+document.getElementById('startDate').addEventListener('change', e => {
+  state.trip.startDate = e.target.value;
+  saveState();
+  renderTicket();
+  renderItinerary();
+  updateBudgetSummary();
+});
+document.getElementById('endDate').addEventListener('change', e => {
+  state.trip.endDate = e.target.value;
+  saveState();
+  renderTicket();
+  renderItinerary();
+  updateBudgetSummary();
+});
+
+document.getElementById('travelerNameInput').addEventListener('input', e => {
+  state.trip.travelerName = e.target.value;
+  saveState();
+});
+
+document.getElementById('ticketEditBtn').addEventListener('click', unlockTrip);
+document.getElementById('lockTripBtn').addEventListener('click', lockTrip);
+
+const budgetInput = document.getElementById('budgetInput');
+budgetInput.addEventListener('input', () => {
+  liveFormatDigits(budgetInput);
+  state.trip.budget = parseRp(budgetInput.value);
+  saveState();
+  updateBudgetSummary();
+});
+budgetInput.addEventListener('blur', () => {
+  budgetInput.value = state.trip.budget > 0 ? Number(state.trip.budget).toLocaleString('id-ID') : '';
+});
+
+// Participants
+document.getElementById('addParticipantBtn').addEventListener('click', addParticipant);
+document.getElementById('participantInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); addParticipant(); }
+});
+document.getElementById('equalizeBudgetBtn').addEventListener('click', equalizeBudgets);
+
+const participantsList = document.getElementById('participantsList');
+
+participantsList.addEventListener('input', e => {
+  const target = e.target;
+  const row = target.closest('.participant-row');
+  if (!row) return;
+  const p = state.participants.find(pp => pp.id === row.dataset.id);
+  if (!p) return;
+
+  if (target.classList.contains('participant-name')) {
+    p.name = target.value;
+    saveState();
+  } else if (target.classList.contains('participant-budget')) {
+    liveFormatDigits(target);
+    p.budget = parseRp(target.value);
+    saveState();
+  }
+});
+
+participantsList.addEventListener('click', e => {
+  const delBtn = e.target.closest('[data-action="del-participant"]');
+  if (delBtn) {
+    state.participants = state.participants.filter(p => p.id !== delBtn.dataset.id);
+    saveState();
+    renderParticipants();
+    renderTicket(); // participant count may flip Nama Kamu <-> Nama Rombongan
+  }
+});
+
+// Itinerary: delegated events
+const itineraryContainer = document.getElementById('itineraryContainer');
+
+itineraryContainer.addEventListener('input', e => {
+  const target = e.target;
+  const row = target.closest('.day-item');
+  if (row) {
+    const date = row.dataset.date;
+    const idx = Number(row.dataset.idx);
+    const items = getDayItems(date);
+    if (!items[idx]) return;
+
+    if (target.classList.contains('item-time')) {
+      items[idx].time = target.value;
+      saveState();
+    } else if (target.classList.contains('item-title')) {
+      items[idx].title = target.value;
+      saveState();
+    } else if (target.classList.contains('item-cost')) {
+      liveFormatDigits(target);
+      items[idx].cost = parseRp(target.value);
+      saveState();
+      const totalEl = itineraryContainer.querySelector(`[data-total-for="${date}"]`);
+      if (totalEl) totalEl.textContent = formatRp(dayTotal(date));
+      updateBudgetSummary();
+    }
+  }
+});
+
+itineraryContainer.addEventListener('click', e => {
+  const addBtn = e.target.closest('[data-action="add-item"]');
+  const delBtn = e.target.closest('[data-action="del-item"]');
+
+  if (addBtn) {
+    getDayItems(addBtn.dataset.date).push({ time: '', title: '', cost: 0 });
+    saveState();
+    renderItinerary();
+  }
+  if (delBtn) {
+    const items = getDayItems(delBtn.dataset.date);
+    items.splice(Number(delBtn.dataset.idx), 1);
+    saveState();
+    renderItinerary();
+    updateBudgetSummary();
+  }
+});
+
+// Stays: delegated events
+const staysContainer = document.getElementById('staysContainer');
+
+staysContainer.addEventListener('input', e => {
+  const target = e.target;
+  const card = target.closest('.stay-card');
+  if (!card) return;
+  const stay = state.stays.find(s => s.id === card.dataset.id);
+  if (!stay) return;
+
+  if (target.classList.contains('stay-name')) stay.name = target.value;
+  if (target.classList.contains('stay-checkin')) stay.checkin = target.value;
+  if (target.classList.contains('stay-checkout')) stay.checkout = target.value;
+  if (target.classList.contains('stay-notes')) stay.notes = target.value;
+  if (target.classList.contains('stay-price')) {
+    liveFormatDigits(target);
+    stay.pricePerNight = parseRp(target.value);
+  }
+  saveState();
+
+  if (target.classList.contains('stay-checkin') || target.classList.contains('stay-checkout') || target.classList.contains('stay-price')) {
+    const nights = Math.max(0, diffDays(stay.checkin, stay.checkout));
+    const total = stay.free ? 0 : nights * (Number(stay.pricePerNight) || 0);
+    card.querySelector('.stay-nights-value').textContent = nights;
+    card.querySelector('.stay-total').textContent = 'Total: ' + formatRp(total);
+    updateBudgetSummary();
+  }
+});
+
+staysContainer.addEventListener('change', e => {
+  const target = e.target;
+  if (!target.classList.contains('stay-free')) return;
+  const card = target.closest('.stay-card');
+  const stay = state.stays.find(s => s.id === card.dataset.id);
+  if (!stay) return;
+
+  stay.free = target.checked;
+  if (stay.free) stay.pricePerNight = 0;
+  saveState();
+  renderStays();
+  updateBudgetSummary();
+});
+
+staysContainer.addEventListener('click', e => {
+  const delBtn = e.target.closest('[data-action="del-stay"]');
+  if (delBtn) {
+    state.stays = state.stays.filter(s => s.id !== delBtn.dataset.id);
+    saveState();
+    renderStays();
+    updateBudgetSummary();
+  }
+});
+
+document.getElementById('addStayBtn').addEventListener('click', () => {
+  state.stays.push({ id: uid(), name: '', checkin: state.trip.startDate || '', checkout: state.trip.endDate || '', pricePerNight: 0, notes: '', free: false });
+  saveState();
+  renderStays();
+});
+
+// Transport: delegated events
+const transportContainer = document.getElementById('transportContainer');
+
+transportContainer.addEventListener('input', e => {
+  const target = e.target;
+  const card = target.closest('.transport-card');
+  if (!card) return;
+  const item = state.transport.find(t => t.id === card.dataset.id);
+  if (!item) return;
+
+  if (target.classList.contains('transport-route')) item.route = target.value;
+  if (target.classList.contains('transport-date')) item.date = target.value;
+  if (target.classList.contains('transport-notes')) item.notes = target.value;
+  if (target.classList.contains('transport-price')) {
+    liveFormatDigits(target);
+    item.price = parseRp(target.value);
+    updateBudgetSummary();
+  }
+  saveState();
+});
+
+transportContainer.addEventListener('change', e => {
+  const target = e.target;
+  if (!target.classList.contains('transport-type')) return;
+  const card = target.closest('.transport-card');
+  const item = state.transport.find(t => t.id === card.dataset.id);
+  if (!item) return;
+  item.type = target.value;
+  saveState();
+});
+
+transportContainer.addEventListener('click', e => {
+  const delBtn = e.target.closest('[data-action="del-transport"]');
+  if (delBtn) {
+    state.transport = state.transport.filter(t => t.id !== delBtn.dataset.id);
+    saveState();
+    renderTransport();
+    updateBudgetSummary();
+  }
+});
+
+document.getElementById('addTransportBtn').addEventListener('click', () => {
+  state.transport.push({ id: uid(), type: '✈️ Pesawat', route: '', date: '', price: 0, notes: '' });
+  saveState();
+  renderTransport();
+});
+
+// Bills (Tagihan): delegated events
+const billsContainer = document.getElementById('billsContainer');
+
+document.getElementById('addBillBtn').addEventListener('click', () => {
+  state.bills.push({ id: uid(), description: '', amount: 0, paidBy: '', splitMode: 'equal', customSplits: {} });
+  saveState();
+  renderBills();
+});
+
+billsContainer.addEventListener('input', e => {
+  const target = e.target;
+  const card = target.closest('.bill-card');
+  if (!card) return;
+  const bill = state.bills.find(b => b.id === card.dataset.id);
+  if (!bill) return;
+
+  if (target.classList.contains('bill-desc')) {
+    bill.description = target.value;
+    saveState();
+  } else if (target.classList.contains('bill-amount')) {
+    liveFormatDigits(target);
+    bill.amount = parseRp(target.value);
+    saveState();
+    if (bill.splitMode !== 'custom') {
+      // Update the equal-share numbers in place instead of re-rendering the
+      // whole card (a full re-render would blow away focus mid-keystroke).
+      const shares = billShares(bill);
+      card.querySelectorAll('.share-row').forEach((row, idx) => {
+        const p = state.participants[idx];
+        const amtEl = row.querySelector('.share-amount-ro');
+        if (amtEl && p) amtEl.textContent = formatRp(shares[p.id] || 0);
+      });
+    }
+    renderBalanceSummary();
+  } else if (target.classList.contains('share-amount-input')) {
+    liveFormatDigits(target);
+    if (!bill.customSplits) bill.customSplits = {};
+    bill.customSplits[target.dataset.pid] = parseRp(target.value);
+    saveState();
+    renderBalanceSummary();
+  }
+});
+
+billsContainer.addEventListener('change', e => {
+  const target = e.target;
+  const card = target.closest('.bill-card');
+  if (!card) return;
+  const bill = state.bills.find(b => b.id === card.dataset.id);
+  if (!bill) return;
+
+  if (target.classList.contains('bill-paidby')) {
+    bill.paidBy = target.value;
+    saveState();
+    renderBalanceSummary();
+  }
+});
+
+billsContainer.addEventListener('click', e => {
+  const delBtn = e.target.closest('[data-action="del-bill"]');
+  const splitBtn = e.target.closest('.split-btn');
+  const card = e.target.closest('.bill-card');
+  if (!card) return;
+  const bill = state.bills.find(b => b.id === card.dataset.id);
+
+  if (delBtn) {
+    state.bills = state.bills.filter(b => b.id !== delBtn.dataset.id);
+    saveState();
+    renderBills();
+  } else if (splitBtn && bill) {
+    bill.splitMode = splitBtn.dataset.mode;
+    saveState();
+    renderBills();
+  }
+});
+
+// To Do: delegated events
+document.getElementById('addTodoBtn').addEventListener('click', addTodo);
+document.getElementById('todoInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); addTodo(); }
+});
+document.getElementById('todoList').addEventListener('click', e => {
+  const delBtn = e.target.closest('[data-action="del-todo"]');
+  const row = e.target.closest('.todo-item');
+  if (delBtn) {
+    state.todos = state.todos.filter(td => td.id !== delBtn.dataset.id);
+    saveState();
+    renderTodos();
+  } else if (e.target.classList.contains('todo-check') && row) {
+    const todo = state.todos.find(td => td.id === row.dataset.id);
+    if (todo) {
+      todo.done = e.target.checked;
+      saveState();
+      renderTodos();
+    }
+  }
+});
+
+// Reset
+document.getElementById('resetBtn').addEventListener('click', () => {
+  const ok = confirm('Reset semua data trip? Ini akan menghapus destinasi, itinerary, penginapan, transport, to-do, dan riwayat yang sudah kamu isi.');
+  if (!ok) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+});
+
+document.getElementById('historyContainer').addEventListener('click', e => {
+  const delBtn = e.target.closest('[data-action="del-history"]');
+  if (delBtn) {
+    state.history = state.history.filter(h => h.id !== delBtn.dataset.id);
+    saveState();
+    renderHistory();
+  }
+});
+
+// Sidebar drawer (mobile)
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebarOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.getElementById('btnHamburger').addEventListener('click', openSidebar);
+document.getElementById('sidebarClose').addEventListener('click', closeSidebar);
+document.getElementById('sidebarOverlay').addEventListener('click', closeSidebar);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+// Sidebar nav: switch view (only the clicked page shows, no scrolling), highlight link, close drawer
+document.querySelectorAll('.sidebar-link').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    const id = link.getAttribute('href')?.replace('#', '');
+
+    if (id) {
+      document.querySelectorAll('.view-panel').forEach(panel => {
+        panel.classList.toggle('is-active', panel.id === id);
+      });
+    }
+
+    document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+    link.classList.add('active');
+
+    document.querySelector('.main-content')?.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+
+    closeSidebar();
+  });
+});
+
+// ── INIT ──
+loadState();
+autoArchiveIfExpired();
+renderAll();
+</script>
+
+</body>
+</html>
