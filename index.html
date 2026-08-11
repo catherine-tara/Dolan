@@ -448,6 +448,38 @@ input{color:var(--ink)}
 }
 .traveler-name-field input::placeholder{color:var(--ink-faint);font-weight:400}
 
+/* ── DESTINATION RECOMMENDATIONS ── */
+.dest-recs{
+  background:var(--paper);border-radius:18px;box-shadow:var(--shadow);
+  padding:18px 20px;
+}
+.dest-recs-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  flex-wrap:wrap;margin-bottom:12px;
+}
+.dest-recs-title{
+  font-family:'Fraunces',serif;font-weight:600;font-style:italic;font-size:1.05rem;
+  color:var(--ink);
+}
+.dest-recs-day{
+  appearance:none;-webkit-appearance:none;-moz-appearance:none;
+  border:1.5px solid var(--line);border-radius:9px;background-color:var(--cream);
+  color:var(--ink);font-size:0.74rem;font-family:'IBM Plex Mono',monospace;
+  padding:6px 26px 6px 10px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B74' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;background-size:12px;
+}
+.dest-recs-day:disabled{opacity:0.5;cursor:default}
+.dest-recs-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.dest-rec-chip{
+  border:1.5px solid var(--line);border-radius:9999px;background:var(--cream);
+  color:var(--ink);font-size:0.78rem;font-weight:600;padding:7px 13px;
+}
+.dest-rec-chip:hover:not(:disabled){border-color:var(--ocean);background:var(--ocean-light)}
+.dest-rec-chip:disabled{opacity:0.55;cursor:default}
+.dest-rec-chip.added{background:var(--ocean);color:#fff;border-color:var(--ocean)}
+.dest-recs-note{font-size:0.72rem;color:var(--ink-soft)}
+
 /* (ticket-done-btn removed — locking now happens via the bottom Simpan button) */
 
 .ticket-summary{
@@ -890,6 +922,16 @@ input{color:var(--ink)}
           </div>
         </section>
 
+        <!-- DESTINATION RECOMMENDATIONS (only shows for known cities) -->
+        <div class="dest-recs hidden" id="destRecs">
+          <div class="dest-recs-head">
+            <div class="dest-recs-title">✨ Rekomendasi buat <span id="destRecsCity"></span></div>
+            <select class="dest-recs-day" id="destRecsDay"></select>
+          </div>
+          <div class="dest-recs-list" id="destRecsList"></div>
+          <div class="dest-recs-note" id="destRecsNote"></div>
+        </div>
+
         <!-- ITINERARY (main focus, right after the ticket) -->
         <section id="itinerary-block">
           <div class="section-head">
@@ -999,6 +1041,217 @@ input{color:var(--ink)}
 'use strict';
 
 const STORAGE_KEY = 'dolan_v1';
+
+// Curated, hand-picked recommendations for a handful of popular Indonesian
+// destinations. This is NOT a live lookup (Dolan is a static file with no
+// internet access) — it's just a small built-in reference to give a
+// starting point when the destination matches.
+const DESTINATION_RECS = {
+  'jogja': [
+    { emoji: '🛕', name: 'Candi Prambanan' },
+    { emoji: '🌄', name: 'Sunrise Candi Borobudur' },
+    { emoji: '🛍️', name: 'Malioboro' },
+    { emoji: '🏰', name: 'Keraton Yogyakarta' },
+    { emoji: '🍛', name: 'Gudeg Yu Djum' },
+    { emoji: '🏛️', name: 'Museum Sonobudoyo' },
+    { emoji: '⛪', name: 'Gereja Kotabaru' },
+    { emoji: '🏯', name: 'Benteng Vredeburg' },
+  ],
+  'yogyakarta': [
+    { emoji: '🛕', name: 'Candi Prambanan' },
+    { emoji: '🌄', name: 'Sunrise Candi Borobudur' },
+    { emoji: '🛍️', name: 'Malioboro' },
+    { emoji: '🏰', name: 'Keraton Yogyakarta' },
+    { emoji: '🍛', name: 'Gudeg Yu Djum' },
+    { emoji: '🏛️', name: 'Museum Sonobudoyo' },
+    { emoji: '⛪', name: 'Gereja Kotabaru' },
+    { emoji: '🏯', name: 'Benteng Vredeburg' },
+  ],
+  'bali': [
+    { emoji: '🌊', name: 'Pantai Kuta' },
+    { emoji: '🌾', name: 'Tegalalang Rice Terrace' },
+    { emoji: '⛩️', name: 'Tanah Lot' },
+    { emoji: '🐒', name: 'Ubud Monkey Forest' },
+    { emoji: '🍽️', name: 'Bebek Bengil' },
+    { emoji: '🏛️', name: 'Museum Puri Lukisan' },
+    { emoji: '🏛️', name: 'Blanco Renaissance Museum' },
+  ],
+  'denpasar': [
+    { emoji: '🌊', name: 'Pantai Kuta' },
+    { emoji: '🌾', name: 'Tegalalang Rice Terrace' },
+    { emoji: '⛩️', name: 'Tanah Lot' },
+    { emoji: '🐒', name: 'Ubud Monkey Forest' },
+    { emoji: '🏛️', name: 'Museum Puri Lukisan' },
+  ],
+  'bandung': [
+    { emoji: '🌋', name: 'Kawah Putih' },
+    { emoji: '🍓', name: 'Kebun Stroberi Ciwidey' },
+    { emoji: '☕', name: 'Farmhouse Lembang' },
+    { emoji: '🛍️', name: 'Factory Outlet Riau' },
+    { emoji: '🍜', name: 'Mie Kocok Mang Dadeng' },
+    { emoji: '🏛️', name: 'Museum Geologi' },
+    { emoji: '⛪', name: 'Gereja Katedral Bandung' },
+    { emoji: '🏛️', name: 'Gedung Sate' },
+  ],
+  'jakarta': [
+    { emoji: '🏚️', name: 'Kota Tua' },
+    { emoji: '🌆', name: 'Monas' },
+    { emoji: '🎡', name: 'Ancol' },
+    { emoji: '🛍️', name: 'Grand Indonesia' },
+    { emoji: '🍢', name: 'Sate Khas Senayan' },
+    { emoji: '🏛️', name: 'Museum Nasional' },
+    { emoji: '🏛️', name: 'Museum Fatahillah' },
+    { emoji: '⛪', name: 'Gereja Katedral Jakarta' },
+  ],
+  'malang': [
+    { emoji: '🌸', name: 'Kota Batu' },
+    { emoji: '🎢', name: 'Jatim Park' },
+    { emoji: '🌄', name: 'Bromo Sunrise' },
+    { emoji: '☕', name: 'Kayutangan Heritage' },
+    { emoji: '🏛️', name: 'Museum Angkut' },
+  ],
+  'bromo': [
+    { emoji: '🌄', name: 'Sunrise Penanjakan' },
+    { emoji: '🌋', name: 'Kawah Bromo' },
+    { emoji: '🏜️', name: 'Pasir Berbisik' },
+    { emoji: '🌸', name: 'Bukit Teletubbies' },
+  ],
+  'surabaya': [
+    { emoji: '🐊', name: 'Kebun Binatang Surabaya' },
+    { emoji: '🌉', name: 'Jembatan Suramadu' },
+    { emoji: '🏛️', name: 'House of Sampoerna' },
+    { emoji: '🍜', name: 'Rawon Setan' },
+    { emoji: '🏛️', name: 'Museum 10 Nopember' },
+  ],
+  'semarang': [
+    { emoji: '🏚️', name: 'Lawang Sewu' },
+    { emoji: '🏘️', name: 'Kota Lama' },
+    { emoji: '⛪', name: 'Gereja Blenduk' },
+    { emoji: '🏯', name: 'Sam Poo Kong' },
+    { emoji: '🍢', name: 'Lumpia Gang Lombok' },
+  ],
+  'lombok': [
+    { emoji: '🏝️', name: 'Gili Trawangan' },
+    { emoji: '⛰️', name: 'Bukit Merese' },
+    { emoji: '🌊', name: 'Pantai Pink' },
+    { emoji: '🍛', name: 'Ayam Taliwang' },
+    { emoji: '🏛️', name: 'Museum Negeri NTB' },
+  ],
+  'labuan bajo': [
+    { emoji: '🐉', name: 'Pulau Komodo' },
+    { emoji: '🌅', name: 'Bukit Cinta' },
+    { emoji: '🏝️', name: 'Pink Beach' },
+    { emoji: '⛵', name: 'Island Hopping Padar' },
+  ],
+  'raja ampat': [
+    { emoji: '🤿', name: 'Snorkeling Piaynemo' },
+    { emoji: '🏝️', name: 'Wayag' },
+    { emoji: '🐠', name: 'Diving Manta Point' },
+  ],
+  'medan': [
+    { emoji: '🌋', name: 'Danau Toba' },
+    { emoji: '🕌', name: 'Istana Maimun' },
+    { emoji: '🍲', name: 'Soto Sinar Pagi' },
+    { emoji: '🏚️', name: 'Tjong A Fie Mansion' },
+    { emoji: '⛪', name: 'Gereja Immanuel' },
+  ],
+  'bukittinggi': [
+    { emoji: '🕰️', name: 'Jam Gadang' },
+    { emoji: '⛰️', name: 'Ngarai Sianok' },
+    { emoji: '🐒', name: 'Kebun Binatang Bukittinggi' },
+    { emoji: '🏛️', name: 'Museum Rumah Kelahiran Bung Hatta' },
+  ],
+  'seoul': [
+    { emoji: '🏯', name: 'Gyeongbokgung Palace' },
+    { emoji: '🏛️', name: 'National Museum of Korea' },
+    { emoji: '⛪', name: 'Myeongdong Cathedral' },
+    { emoji: '🏘️', name: 'Bukchon Hanok Village' },
+    { emoji: '🛍️', name: 'Myeongdong' },
+    { emoji: '🗼', name: 'N Seoul Tower' },
+  ],
+  'malaysia': [
+    { emoji: '🏙️', name: 'Petronas Twin Towers' },
+    { emoji: '🕌', name: 'Batu Caves' },
+    { emoji: '🏛️', name: 'National Museum Malaysia' },
+    { emoji: '⛪', name: "St. Mary's Cathedral KL" },
+    { emoji: '🏚️', name: 'Central Market' },
+  ],
+  'kuala lumpur': [
+    { emoji: '🏙️', name: 'Petronas Twin Towers' },
+    { emoji: '🕌', name: 'Batu Caves' },
+    { emoji: '🏛️', name: 'National Museum Malaysia' },
+    { emoji: '⛪', name: "St. Mary's Cathedral KL" },
+    { emoji: '🏚️', name: 'Central Market' },
+  ],
+  'jepang': [
+    { emoji: '⛩️', name: 'Senso-ji Temple' },
+    { emoji: '🏯', name: 'Meiji Shrine' },
+    { emoji: '🏛️', name: 'Tokyo National Museum' },
+    { emoji: '⛪', name: 'Tokyo Cathedral (St. Mary)' },
+    { emoji: '🗼', name: 'Tokyo Tower' },
+    { emoji: '🏘️', name: 'Asakusa Old Town' },
+  ],
+  'japan': [
+    { emoji: '⛩️', name: 'Senso-ji Temple' },
+    { emoji: '🏯', name: 'Meiji Shrine' },
+    { emoji: '🏛️', name: 'Tokyo National Museum' },
+    { emoji: '⛪', name: 'Tokyo Cathedral (St. Mary)' },
+    { emoji: '🗼', name: 'Tokyo Tower' },
+    { emoji: '🏘️', name: 'Asakusa Old Town' },
+  ],
+  'tokyo': [
+    { emoji: '⛩️', name: 'Senso-ji Temple' },
+    { emoji: '🏯', name: 'Meiji Shrine' },
+    { emoji: '🏛️', name: 'Tokyo National Museum' },
+    { emoji: '⛪', name: 'Tokyo Cathedral (St. Mary)' },
+    { emoji: '🗼', name: 'Tokyo Tower' },
+    { emoji: '🏘️', name: 'Asakusa Old Town' },
+  ],
+};
+
+function findDestRecs(destinationText) {
+  const q = (destinationText || '').toLowerCase();
+  if (!q.trim()) return null;
+  const keys = Object.keys(DESTINATION_RECS).sort((a, b) => b.length - a.length);
+  for (const key of keys) {
+    if (q.includes(key)) return { city: key, items: DESTINATION_RECS[key] };
+  }
+  return null;
+}
+
+function capitalizeWords(str) {
+  return str.replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function renderDestRecs() {
+  const wrap = document.getElementById('destRecs');
+  const match = findDestRecs(state.trip.destination);
+  if (!match) {
+    wrap.classList.add('hidden');
+    return;
+  }
+  wrap.classList.remove('hidden');
+  document.getElementById('destRecsCity').textContent = capitalizeWords(match.city);
+
+  const days = dateRange(state.trip.startDate, state.trip.endDate);
+  const canAdd = !state.trip.locked && days.length > 0;
+
+  const daySelect = document.getElementById('destRecsDay');
+  const prevValue = daySelect.value;
+  daySelect.innerHTML = days.map((d, i) => `<option value="${d}">Hari ${i + 1} · ${formatDayLabel(d)}</option>`).join('');
+  daySelect.disabled = !canAdd;
+  if (days.includes(prevValue)) daySelect.value = prevValue;
+
+  document.getElementById('destRecsList').innerHTML = match.items.map(item => `
+    <button type="button" class="dest-rec-chip" data-title="${escHtml(item.emoji + ' ' + item.name)}" ${canAdd ? '' : 'disabled'}>${item.emoji} ${escHtml(item.name)}</button>
+  `).join('');
+
+  document.getElementById('destRecsNote').textContent = canAdd
+    ? 'Pilih harinya di atas, terus klik buat nambahin ke itinerary'
+    : state.trip.locked
+      ? 'Rencana udah dikunci — klik ✏️ Edit dulu buat nambahin'
+      : 'Isi tanggal berangkat & pulang dulu biar bisa nambahin ke itinerary';
+}
 
 let state = {
   trip: { destination: '', startDate: '', endDate: '', budget: 0, travelerName: '', locked: false },
@@ -1162,6 +1415,7 @@ function renderTicket() {
 
   applyLockUI();
   updateBudgetSummary();
+  renderDestRecs();
 }
 
 // Toggle visibility of the static add/edit affordances (rows outside the
@@ -1707,6 +1961,7 @@ document.getElementById('destination').addEventListener('input', e => {
   state.trip.destination = e.target.value;
   saveState();
   document.getElementById('lockTripBtn').classList.toggle('hidden', state.trip.locked || !e.target.value.trim());
+  renderDestRecs();
 });
 document.getElementById('startDate').addEventListener('change', e => {
   state.trip.startDate = e.target.value;
@@ -1730,6 +1985,23 @@ document.getElementById('travelerNameInput').addEventListener('input', e => {
 
 document.getElementById('ticketEditBtn').addEventListener('click', unlockTrip);
 document.getElementById('lockTripBtn').addEventListener('click', lockTrip);
+
+document.getElementById('destRecsList').addEventListener('click', e => {
+  const chip = e.target.closest('.dest-rec-chip');
+  if (!chip || chip.disabled) return;
+  const days = dateRange(state.trip.startDate, state.trip.endDate);
+  if (days.length === 0) return;
+
+  const daySelect = document.getElementById('destRecsDay');
+  const targetDay = days.includes(daySelect.value) ? daySelect.value : days[0];
+
+  getDayItems(targetDay).push({ time: '', title: chip.dataset.title, cost: 0 });
+  saveState();
+  renderItinerary();
+
+  chip.classList.add('added');
+  setTimeout(() => chip.classList.remove('added'), 700);
+});
 
 const budgetInput = document.getElementById('budgetInput');
 budgetInput.addEventListener('input', () => {
